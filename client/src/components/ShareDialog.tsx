@@ -1,7 +1,8 @@
 import { toPng } from "html-to-image"
-import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react"
+import { type RefObject, useEffect, useState } from "react"
 import { useI18n } from "../i18n.tsx"
 import { DownloadIcon, LinkIcon } from "./icons.tsx"
+import { Modal } from "./Modal.tsx"
 
 /** The exported PNG is a full story frame: 1080 × 1920, whatever size the card is on screen. */
 const EXPORT_WIDTH_PX = 1080
@@ -36,20 +37,15 @@ async function renderCard(card: HTMLDivElement): Promise<string> {
  * download and the page link. Mounted only while open.
  */
 export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const [preview, setPreview] = useState<Preview>({ state: "generating" })
   const [copied, setCopied] = useState(false)
   const { t } = useI18n()
 
   useEffect(() => {
-    const dialog = dialogRef.current
     const card = cardRef.current
-    if (dialog === null || card === null) {
+    if (card === null) {
+      setPreview({ state: "failed" })
       return
-    }
-    // StrictMode runs this twice in development; the dialog is already open the second time.
-    if (!dialog.open) {
-      dialog.showModal()
     }
 
     let cancelled = false
@@ -70,17 +66,6 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
     }
   }, [cardRef])
 
-  function close() {
-    dialogRef.current?.close()
-  }
-
-  /** A click on the backdrop lands on the dialog itself; the content sits in an inner box. */
-  function closeOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) {
-      close()
-    }
-  }
-
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href)
@@ -92,45 +77,28 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="share-dialog m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[0.625rem] border border-velvet-raised bg-stage p-0 text-paper"
-      aria-labelledby="share-title"
-      onClose={onClose}
-      onClick={closeOnBackdrop}
-    >
-      <div className="grid justify-items-center gap-4 px-5 pt-4 pb-5">
-        <div className="flex w-full items-center justify-between">
-          <h2 id="share-title" className="text-[1.563rem] font-bold">
-            {t.share.title}
-          </h2>
-          <button type="button" className="button-quiet" onClick={close}>
-            {t.common.close}
-          </button>
-        </div>
+    <Modal title={t.share.title} onClose={onClose} className="w-[min(26rem,calc(100vw-2rem))]">
+      <SharePreview preview={preview} />
 
-        <SharePreview preview={preview} />
-
-        {/* Side by side when both fit, stacked full-width on narrow phones. */}
-        <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
-          {preview.state === "ready" ? (
-            <a className="button-primary" href={preview.dataUrl} download={fileName}>
-              <DownloadIcon />
-              {t.share.download}
-            </a>
-          ) : (
-            <button type="button" className="button-primary" disabled>
-              <DownloadIcon />
-              {t.share.download}
-            </button>
-          )}
-          <button type="button" className="button-quiet" onClick={copyLink}>
-            <LinkIcon />
-            {copied ? t.share.linkCopied : t.share.copyLink}
+      {/* Side by side when both fit, stacked full-width on narrow phones. */}
+      <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
+        {preview.state === "ready" ? (
+          <a className="button-primary" href={preview.dataUrl} download={fileName}>
+            <DownloadIcon />
+            {t.share.download}
+          </a>
+        ) : (
+          <button type="button" className="button-primary" disabled>
+            <DownloadIcon />
+            {t.share.download}
           </button>
-        </div>
+        )}
+        <button type="button" className="button-quiet" onClick={copyLink}>
+          <LinkIcon />
+          {copied ? t.share.linkCopied : t.share.copyLink}
+        </button>
       </div>
-    </dialog>
+    </Modal>
   )
 }
 

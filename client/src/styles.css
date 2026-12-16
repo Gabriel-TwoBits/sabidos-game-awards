@@ -450,18 +450,12 @@
     text-overflow: ellipsis;
   }
 
-  /* Only the radius: dropping the animation here would replay it when the class goes. */
+  /* A story is full-bleed. No entrance animation on the card: a frame of it would end up in the export. */
   .card-exporting .award-card {
     border-radius: 0;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .award-card {
-      animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-  }
-
-  .share-dialog::backdrop {
+  .modal::backdrop {
     background: rgb(5 7 30 / 0.8);
   }
 

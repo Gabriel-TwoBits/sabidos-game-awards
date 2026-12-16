@@ -3,7 +3,7 @@ import type { GamePick } from "../../../shared/awardList.ts"
 import { ApiError, api, errorMessage } from "../api.ts"
 import { useI18n } from "../i18n.tsx"
 import type { Messages } from "../messages.ts"
-import { gameFacts } from "../picks.ts"
+import { gameFacts, joinFacts, releaseDay } from "../picks.ts"
 import { Combobox } from "./Combobox.tsx"
 import { Cover } from "./Cover.tsx"
 
@@ -44,7 +44,7 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<GamePick[]>([])
   const [status, setStatus] = useState<SearchStatus | null>(null)
-  const { t } = useI18n()
+  const { t, formatDate } = useI18n()
   const [focusSearch, setFocusSearch] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -92,12 +92,19 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
   }, [value, focusSearch])
 
   if (value !== null) {
+    const released = releaseDay(value)
+    const genres = value.genres.map(t.genre).join(", ")
     return (
       <div className="flex items-center gap-3.5">
         <Cover imageId={value.coverImageId} size="cover_small" title={value.name} className="h-[4.25rem] w-12 flex-none rounded-md" />
         <div className="grid flex-1 leading-snug">
           <span className="font-semibold">{value.name}</span>
-          <span className="text-sm text-fog">{gameFacts(value)}</span>
+          <span className="text-sm text-fog">
+            {joinFacts([released === null ? null : formatDate(released), value.developer])}
+          </span>
+          <span className="text-sm text-fog">
+            {joinFacts([genres.length > 0 ? genres : null, value.rating === null ? null : t.form.ratingShort(value.rating)])}
+          </span>
         </div>
         <button
           type="button"

@@ -102,10 +102,24 @@ const ptBR = {
     otherYearsLabel: "Outros anos com listas",
   },
 
+  choice: {
+    watch: "Assistir à cerimônia",
+    watchHint: "As categorias reveladas uma a uma, com envelope e tudo.",
+    read: "Ver a lista",
+    readHint: "Todos os vencedores numa página, com os detalhes de cada jogo.",
+  },
+
   list: {
     share: "Compartilhar",
     watch: "Assistir à cerimônia",
     edit: "Editar lista",
+    released: "Lançamento",
+    developer: "Desenvolvimento",
+    platforms: "Plataformas",
+    genres: "Gêneros",
+    rating: "Nota na IGDB",
+    ratingValue: (rating: number) => `${rating} de 100`,
+    from: (game: string) => `em ${game}`,
   },
 
   form: {
@@ -123,6 +137,7 @@ const ptBR = {
     charactersFailed: (reason: string) => `${reason} Você ainda pode digitar o nome.`,
     noCharacters: "A IGDB não lista personagens desse jogo. Digite o nome.",
     useTyped: (name: string) => `Usar “${name}”`,
+    ratingShort: (rating: number) => `nota ${rating} na IGDB`,
     progress: (count: number, total: number) => `${count} de ${total}`,
     meter: (count: number, total: number) => `${count} de ${total} categorias preenchidas`,
     save: "Salvar lista",
@@ -264,10 +279,24 @@ const en: Messages = {
     otherYearsLabel: "Other years with lists",
   },
 
+  choice: {
+    watch: "Watch the ceremony",
+    watchHint: "Each category revealed one at a time, envelope and all.",
+    read: "See the list",
+    readHint: "Every winner on one page, with each game's details.",
+  },
+
   list: {
     share: "Share",
     watch: "Watch the ceremony",
     edit: "Edit list",
+    released: "Released",
+    developer: "Developer",
+    platforms: "Platforms",
+    genres: "Genres",
+    rating: "IGDB score",
+    ratingValue: (rating) => `${rating} out of 100`,
+    from: (game) => `from ${game}`,
   },
 
   form: {
@@ -285,6 +314,7 @@ const en: Messages = {
     charactersFailed: (reason) => `${reason} You can still type the name.`,
     noCharacters: "IGDB lists no characters for this game. Type the name.",
     useTyped: (name) => `Use “${name}”`,
+    ratingShort: (rating) => `IGDB score ${rating}`,
     progress: (count, total) => `${count} of ${total}`,
     meter: (count, total) => `${count} of ${total} categories filled`,
     save: "Save list",

@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from "react"
-import type { AwardList } from "../../../shared/awardList.ts"
+import { type AwardList, CATEGORIES, type Pick } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
 import { AwardCard } from "../components/AwardCard.tsx"
 import { BackLink } from "../components/BackLink.tsx"
+import { Cover } from "../components/Cover.tsx"
+import { GameFacts } from "../components/GameFacts.tsx"
 import { ShareDialog } from "../components/ShareDialog.tsx"
 import { PlayIcon, ShareIcon } from "../components/icons.tsx"
 import { useI18n } from "../i18n.tsx"
 import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
+import { pickDisplay } from "../picks.ts"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
 
 type Load = { state: "loading" } | { state: "ready"; awardList: AwardList } | { state: "failed"; error: unknown }
+
+const [HEADLINE_CATEGORY, ...OTHER_CATEGORIES] = CATEGORIES
 
 /** "Gabriel Souza" -> "gabriel-souza", for the downloaded file's name. */
 function slugify(text: string): string {
@@ -22,6 +27,86 @@ function slugify(text: string): string {
     .replace(/^-|-$/g, "")
 }
 
+/** Line-clamp classes: the headline has room for more of its summary than a category row. */
+const SUMMARY_LINES = { headline: "line-clamp-6", row: "line-clamp-3" } as const
+
+/** IGDB writes summaries in English only; lang lets screen readers and translators know. */
+function Summary({ text, lines }: { text: string | null; lines: keyof typeof SUMMARY_LINES }) {
+  if (text === null) {
+    return null
+  }
+  return (
+    <p lang="en" className={`max-w-prose text-fog ${SUMMARY_LINES[lines]}`}>
+      {text}
+    </p>
+  )
+}
+
+/** The headline award, given the room of a poster. */
+function Headline({ pick }: { pick: Pick | undefined }) {
+  const { t } = useI18n()
+  const label = t.categories[HEADLINE_CATEGORY.id].label
+  return (
+    <section
+      className="grid gap-8 rounded-2xl border border-brass/40 bg-velvet/50 p-6 sm:grid-cols-[14rem_1fr] md:p-8"
+      aria-label={label}
+    >
+      {pick === undefined ? (
+        <div className="card-empty aspect-[3/4] w-full max-w-56 rounded-xl">{t.common.noWinner}</div>
+      ) : (
+        <Cover
+          imageId={pick.game.coverImageId}
+          size="cover_big_2x"
+          title={pick.game.name}
+          className="aspect-[3/4] w-full max-w-56 rounded-xl outline-4 outline-offset-4 outline-brass outline-solid"
+        />
+      )}
+      <div className="grid content-start gap-4">
+        <h2 className="font-serif text-[2rem] leading-none text-brass italic">{label}</h2>
+        <p className="text-[clamp(2rem,5vw,3rem)] leading-none font-extrabold [font-stretch:85%]">
+          {pick?.game.name ?? t.common.noWinner}
+        </p>
+        {pick !== undefined && <GameFacts game={pick.game} />}
+        <Summary text={pick?.game.summary ?? null} lines="headline" />
+      </div>
+    </section>
+  )
+}
+
+function CategoryRow({ category, pick }: { category: (typeof CATEGORIES)[number]; pick: Pick | undefined }) {
+  const { t } = useI18n()
+  const label = t.categories[category.id].label
+  const heading = <h2 className="font-serif text-[1.75rem] leading-tight italic md:pt-1">{label}</h2>
+
+  if (pick === undefined) {
+    return (
+      <li className="grid gap-2 border-t border-velvet py-8 md:grid-cols-[13rem_1fr] md:gap-x-8">
+        {heading}
+        <p className="text-fog md:pt-2">{t.common.noWinner}</p>
+      </li>
+    )
+  }
+
+  const display = pickDisplay(pick)
+  return (
+    <li className="grid gap-4 border-t border-velvet py-8 md:grid-cols-[13rem_1fr] md:gap-x-8">
+      {heading}
+      <div className="grid grid-cols-[5.5rem_1fr] items-start gap-5 sm:grid-cols-[7rem_1fr]">
+        <Cover imageId={display.imageId} size="cover_big" title={display.title} className="aspect-[3/4] w-full rounded-lg" />
+        <div className="grid content-start gap-3">
+          <div>
+            <p className="text-xl leading-tight font-bold">{display.title}</p>
+            {display.source !== null && <p className="text-fog">{t.list.from(display.source)}</p>}
+          </div>
+          <GameFacts game={pick.game} />
+          <Summary text={pick.game.summary} lines="row" />
+        </div>
+      </div>
+    </li>
+  )
+}
+
+/** An award list to read: every winner with the details IGDB had when it was picked. */
 export function AwardListViewPage({ awardListId }: { awardListId: string }) {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   const [sharing, setSharing] = useState(false)
@@ -66,32 +151,53 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
   const canEdit = storedEditKey(awardList.id) !== null
 
   return (
-    <main className="mx-auto grid max-w-5xl justify-items-center gap-8 px-5 pt-8 pb-16">
-      <div className="justify-self-start">
-        <BackLink to={`/${awardList.year}`}>{t.common.backToYear(awardList.year)}</BackLink>
-      </div>
-      <AwardCard awardList={awardList} ref={cardRef} />
-      <div className="flex flex-wrap justify-center gap-3">
-        <button type="button" className="button-primary" onClick={() => setSharing(true)}>
-          <ShareIcon />
-          {t.list.share}
-        </button>
-        <Link className="button-quiet" to={`/lista/${awardList.id}/cerimonia`}>
-          <PlayIcon />
-          {t.list.watch}
-        </Link>
-        {canEdit && (
-          <Link className="button-quiet" to={`/lista/${awardList.id}/editar`}>
-            {t.list.edit}
+    <main className="mx-auto max-w-5xl px-5 pt-8 pb-20">
+      <BackLink to={`/${awardList.year}`}>{t.common.backToYear(awardList.year)}</BackLink>
+
+      <header className="mt-4 mb-12 grid gap-3">
+        <p className="font-serif text-[clamp(1.5rem,4vw,2.25rem)] leading-none text-bulb italic">
+          {t.common.showTitle(awardList.year)}
+        </p>
+        <h1 className="text-[clamp(3rem,10vw,6rem)] leading-[0.9] font-extrabold [font-stretch:85%]">
+          {awardList.ownerName}
+        </h1>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button type="button" className="button-primary" onClick={() => setSharing(true)}>
+            <ShareIcon />
+            {t.list.share}
+          </button>
+          <Link className="button-quiet" to={`/lista/${awardList.id}/cerimonia`}>
+            <PlayIcon />
+            {t.list.watch}
           </Link>
-        )}
-      </div>
+          {canEdit && (
+            <Link className="button-quiet" to={`/lista/${awardList.id}/editar`}>
+              {t.list.edit}
+            </Link>
+          )}
+        </div>
+      </header>
+
+      <Headline pick={awardList.picks[HEADLINE_CATEGORY.id]} />
+
+      <ol className="mt-12">
+        {OTHER_CATEGORIES.map((category) => (
+          <CategoryRow key={category.id} category={category} pick={awardList.picks[category.id]} />
+        ))}
+      </ol>
+
       {sharing && (
-        <ShareDialog
-          cardRef={cardRef}
-          fileName={`game-awards-${awardList.year}-${slugify(awardList.ownerName)}.png`}
-          onClose={() => setSharing(false)}
-        />
+        <>
+          {/* The story card exists only to be exported: laid out off screen at its full size. */}
+          <div className="pointer-events-none fixed top-0 left-[-200vw] w-[27rem]" aria-hidden="true">
+            <AwardCard awardList={awardList} ref={cardRef} />
+          </div>
+          <ShareDialog
+            cardRef={cardRef}
+            fileName={`game-awards-${awardList.year}-${slugify(awardList.ownerName)}.png`}
+            onClose={() => setSharing(false)}
+          />
+        </>
       )}
     </main>
   )

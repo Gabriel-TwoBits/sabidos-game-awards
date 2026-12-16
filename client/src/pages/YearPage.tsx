@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { type AwardList, CATEGORIES, FIRST_AWARD_YEAR, currentYear } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
 import { Cover } from "../components/Cover.tsx"
+import { ListChoiceDialog } from "../components/ListChoiceDialog.tsx"
 import { Marquee } from "../components/Marquee.tsx"
 import { Chevron } from "../components/icons.tsx"
 import { useI18n } from "../i18n.tsx"
@@ -17,9 +18,12 @@ type View = "people" | "categories"
 
 const [HEADLINE_CATEGORY, ...OTHER_CATEGORIES] = CATEGORIES
 
-/** A cover inside a link: a brass frame shows which list the pointer is on. */
+/** A cover inside a clickable list: a brass frame shows which list the pointer is on. */
 const LINKED_COVER =
   "aspect-[3/4] w-full rounded-lg group-hover:outline-3 group-hover:outline-offset-4 group-hover:outline-brass group-hover:outline-solid"
+
+/** Posters and mural entries open the watch-or-read choice. */
+const CHOOSE_BUTTON = "w-full cursor-pointer text-left"
 
 const VIEW_BUTTON =
   "cursor-pointer rounded-full px-5 py-2 font-semibold text-fog aria-pressed:bg-velvet-raised aria-pressed:text-paper"
@@ -39,7 +43,11 @@ function listCountCaption(load: Load, t: Messages): string {
   }
 }
 
-function Poster({ awardList }: { awardList: AwardList }) {
+interface ChooseProps {
+  onChoose: (awardList: AwardList) => void
+}
+
+function Poster({ awardList, onChoose }: ChooseProps & { awardList: AwardList }) {
   const { t } = useI18n()
   const headline = awardList.picks[HEADLINE_CATEGORY.id]
   const others = OTHER_CATEGORIES.flatMap((category) => {
@@ -49,7 +57,7 @@ function Poster({ awardList }: { awardList: AwardList }) {
 
   return (
     <li className="border-t border-velvet pt-6 first:border-0 first:pt-0 sm:border-0 sm:pt-0">
-      <Link className="group flex gap-5 sm:grid sm:gap-0" to={`/lista/${awardList.id}`}>
+      <button type="button" className={`group flex gap-5 sm:grid sm:gap-0 ${CHOOSE_BUTTON}`} onClick={() => onChoose(awardList)}>
         <span className="block w-24 flex-none sm:w-full">
           {headline === undefined ? (
             <span className="card-empty aspect-[3/4] w-full rounded-lg text-sm">{t.year.noGoty}</span>
@@ -72,13 +80,13 @@ function Poster({ awardList }: { awardList: AwardList }) {
             ))}
           </span>
         </span>
-      </Link>
+      </button>
     </li>
   )
 }
 
 /** Every friend's winner for each category, side by side. */
-function CategoryMural({ awardLists }: { awardLists: AwardList[] }) {
+function CategoryMural({ awardLists, onChoose }: ChooseProps & { awardLists: AwardList[] }) {
   const { t } = useI18n()
   return (
     <div className="grid gap-12">
@@ -101,11 +109,11 @@ function CategoryMural({ awardLists }: { awardLists: AwardList[] }) {
               <ul className="flex snap-x gap-5 overflow-x-auto pb-3">
                 {entries.map(({ awardList, display }) => (
                   <li key={awardList.id} className="w-36 flex-none snap-start">
-                    <Link className="group grid gap-1" to={`/lista/${awardList.id}`}>
+                    <button type="button" className={`group grid gap-1 ${CHOOSE_BUTTON}`} onClick={() => onChoose(awardList)}>
                       <Cover imageId={display.imageId} size="cover_big" title={display.title} className={LINKED_COVER} />
                       <span className="mt-2 line-clamp-2 leading-tight font-bold">{display.title}</span>
                       <span className="text-sm text-fog">{awardList.ownerName}</span>
-                    </Link>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -121,6 +129,7 @@ export function YearPage({ year }: { year: number }) {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   const [years, setYears] = useState<number[]>([])
   const [view, setView] = useState<View>("people")
+  const [chosen, setChosen] = useState<AwardList | null>(null)
   const { t } = useI18n()
 
   useEffect(() => {
@@ -212,11 +221,11 @@ export function YearPage({ year }: { year: number }) {
           {view === "people" ? (
             <ul className="grid gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-x-9 sm:gap-y-14">
               {awardLists.map((awardList) => (
-                <Poster key={awardList.id} awardList={awardList} />
+                <Poster key={awardList.id} awardList={awardList} onChoose={setChosen} />
               ))}
             </ul>
           ) : (
-            <CategoryMural awardLists={awardLists} />
+            <CategoryMural awardLists={awardLists} onChoose={setChosen} />
           )}
         </section>
       )}
@@ -231,6 +240,8 @@ export function YearPage({ year }: { year: number }) {
           ))}
         </nav>
       )}
+
+      {chosen !== null && <ListChoiceDialog awardList={chosen} onClose={() => setChosen(null)} />}
     </main>
   )
 }

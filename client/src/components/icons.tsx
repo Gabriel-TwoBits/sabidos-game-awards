@@ -76,3 +76,17 @@ export function PlayIcon() {
     </Icon>
   )
 }
+
+/** Three ruled lines, for reading a list. */
+export function ListIcon() {
+  return (
+    <Icon size={BUTTON_ICON_SIZE}>
+      <line x1="8" y1="6" x2="20" y2="6" />
+      <line x1="8" y1="12" x2="20" y2="12" />
+      <line x1="8" y1="18" x2="20" y2="18" />
+      <line x1="4" y1="6" x2="4.01" y2="6" />
+      <line x1="4" y1="12" x2="4.01" y2="12" />
+      <line x1="4" y1="18" x2="4.01" y2="18" />
+    </Icon>
+  )
+}
