@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import type { GamePick } from "../shared/awardList.ts"
-import { rankByName, toGamePick } from "./igdb.ts"
+import { createIgdbClient, rankByName, toGamePick } from "./igdb.ts"
 
 function game(igdbId: number, name: string): GamePick {
   return {
@@ -61,5 +61,27 @@ describe("toGamePick", () => {
     assert.equal(pick?.releaseDate, null)
     assert.deepEqual(pick?.genres, [])
     assert.equal(pick?.rating, null)
+  })
+})
+
+describe("createIgdbClient", () => {
+  const TOKEN_LIFETIME_SECONDS = 3600
+
+  it("asks Twitch for one token when searches run together, with the secret out of the URL", async (t) => {
+    const tokenUrls: string[] = []
+    t.mock.method(globalThis, "fetch", async (input: string | URL) => {
+      const url = String(input)
+      if (url.startsWith("https://id.twitch.tv/")) {
+        tokenUrls.push(url)
+        return Response.json({ access_token: "token", expires_in: TOKEN_LIFETIME_SECONDS })
+      }
+      return Response.json([])
+    })
+    const client = createIgdbClient({ clientId: "id", clientSecret: "shh" })
+
+    await Promise.all([client.searchGames("elden"), client.searchGames("hades")])
+
+    assert.equal(tokenUrls.length, 1)
+    assert.ok(!tokenUrls[0]?.includes("shh"))
   })
 })

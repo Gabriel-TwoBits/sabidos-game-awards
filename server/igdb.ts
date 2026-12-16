@@ -14,6 +14,8 @@ const API_URL = "https://api.igdb.com/v4"
 /** Renew the token this long before Twitch says it expires. */
 const TOKEN_RENEWAL_MARGIN_MS = 60_000
 const MS_PER_SECOND = 1000
+/** Past this, a Twitch or IGDB call is treated as failed rather than left hanging. */
+const IGDB_FETCH_TIMEOUT_MS = 10_000
 
 const GAME_RESULTS_LIMIT = 12
 
@@ -183,14 +185,21 @@ function isPresent<T>(value: T | null): value is T {
 
 export function createIgdbClient(credentials: Credentials) {
   let token: CachedToken | null = null
+  /** The token request in flight, shared so concurrent searches ask Twitch once. */
+  let pendingToken: Promise<CachedToken> | null = null
 
   async function fetchToken(): Promise<CachedToken> {
+    // In the body, not the URL, so the secret stays out of any request log.
     const params = new URLSearchParams({
       client_id: credentials.clientId,
       client_secret: credentials.clientSecret,
       grant_type: "client_credentials",
     })
-    const response = await fetch(`${TOKEN_URL}?${params}`, { method: "POST" })
+    const response = await fetch(TOKEN_URL, {
+      method: "POST",
+      body: params,
+      signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
+    })
     if (!response.ok) {
       throw new IgdbError(`Twitch token request failed with HTTP ${response.status}`, response.status)
     }
@@ -206,31 +215,40 @@ export function createIgdbClient(credentials: Credentials) {
   }
 
   async function currentToken(): Promise<string> {
-    if (token === null || Date.now() >= token.expiresAt) {
-      token = await fetchToken()
+    if (token !== null && Date.now() < token.expiresAt) {
+      return token.value
     }
+    pendingToken ??= fetchToken().finally(() => {
+      pendingToken = null
+    })
+    token = await pendingToken
     return token.value
   }
 
-  async function post(endpoint: string, body: string): Promise<Response> {
+  async function post(endpoint: string, body: string, accessToken: string): Promise<Response> {
     return fetch(`${API_URL}/${endpoint}`, {
       method: "POST",
       headers: {
         "Client-ID": credentials.clientId,
-        Authorization: `Bearer ${await currentToken()}`,
+        Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
       },
       body,
+      signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
     })
   }
 
   async function query(endpoint: string, body: string): Promise<unknown[]> {
-    let response = await post(endpoint, body)
+    const usedToken = await currentToken()
+    let response = await post(endpoint, body, usedToken)
 
     // Twitch can revoke a token before its stated expiry; fetch a new one once.
+    // A concurrent query may already have replaced it, and that one stays.
     if (response.status === HTTP_STATUS.unauthorized) {
-      token = null
-      response = await post(endpoint, body)
+      if (token?.value === usedToken) {
+        token = null
+      }
+      response = await post(endpoint, body, await currentToken())
     }
 
     if (!response.ok) {
