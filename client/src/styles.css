@@ -101,14 +101,26 @@ button {
 }
 
 .back-link {
-  display: inline-block;
-  color: var(--fog);
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  padding: 0 1rem 0 0.625rem;
   margin-bottom: 1.5rem;
+  border: 1px solid var(--velvet-raised);
+  border-radius: var(--radius);
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .back-link:hover {
-  color: var(--paper);
+  border-color: var(--fog);
+}
+
+.back-link svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .muted {

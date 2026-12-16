@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react"
 import { api, errorMessage } from "../api.ts"
-import { Link, navigate } from "../router.tsx"
+import { BackLink } from "../components/BackLink.tsx"
+import { navigate } from "../router.tsx"
 import { storeEditKey } from "../storage.ts"
 
 /** Opens an award list for editing on a browser that did not create it. */
@@ -26,9 +27,7 @@ export function EditKeyPage() {
 
   return (
     <main className="page page-narrow">
-      <Link className="back-link" to="/">
-        Game Awards
-      </Link>
+      <BackLink to="/">Voltar</BackLink>
       <form className="gate" onSubmit={handleSubmit}>
         <h1 className="gate-title">Editar minha lista</h1>
         <p className="gate-text">Digite a chave de edição que apareceu quando você salvou a lista.</p>

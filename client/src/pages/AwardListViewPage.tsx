@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import type { AwardList } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
 import { AwardCard } from "../components/AwardCard.tsx"
+import { BackLink } from "../components/BackLink.tsx"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
 
@@ -102,9 +103,7 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
 
   return (
     <main className="page page-card">
-      <Link className="back-link" to={`/${awardList.year}`}>
-        Game Awards {awardList.year}
-      </Link>
+      <BackLink to={`/${awardList.year}`}>Voltar para {awardList.year}</BackLink>
       <AwardCard awardList={awardList} ref={cardRef} />
       <div className="actions">
         <button type="button" className="button-primary" onClick={downloadImage} disabled={exporting}>

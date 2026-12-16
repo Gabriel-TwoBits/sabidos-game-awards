@@ -15,6 +15,7 @@ import { api, errorMessage } from "../api.ts"
 import { CharacterPicker } from "../components/CharacterPicker.tsx"
 import { GamePicker } from "../components/GamePicker.tsx"
 import { PasswordGate } from "../components/PasswordGate.tsx"
+import { BackLink } from "../components/BackLink.tsx"
 import { Link, navigate } from "../router.tsx"
 import { storeEditKey, storePassword, storedEditKey, storedPassword } from "../storage.ts"
 
@@ -217,9 +218,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
 
   return (
     <main className="page">
-      <Link className="back-link" to={`/${form.year}`}>
-        Game Awards {form.year}
-      </Link>
+      <BackLink to={`/${form.year}`}>Voltar para {form.year}</BackLink>
       <h1 className="page-title">{mode.kind === "new" ? "Monte sua lista" : "Editar sua lista"}</h1>
 
       <form className="list-form" onSubmit={handleSubmit} noValidate>
