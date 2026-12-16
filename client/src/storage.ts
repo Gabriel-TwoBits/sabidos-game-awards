@@ -1,0 +1,66 @@
+/**
+ * What this browser remembers between visits: the group password, so it is
+ * typed once, and the edit key of every award list created or opened here.
+ */
+
+const PASSWORD_KEY = "game-awards:group-password"
+const EDIT_KEYS_KEY = "game-awards:edit-keys"
+
+/** localStorage throws in some private modes; the site still works, it just forgets. */
+function read(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) {
+      window.localStorage.removeItem(key)
+    } else {
+      window.localStorage.setItem(key, value)
+    }
+  } catch (error) {
+    console.warn("localStorage unavailable", error)
+  }
+}
+
+export function storedPassword(): string | null {
+  return read(PASSWORD_KEY)
+}
+
+export function storePassword(password: string | null): void {
+  write(PASSWORD_KEY, password)
+}
+
+function editKeys(): Record<string, string> {
+  const raw = read(EDIT_KEYS_KEY)
+  if (raw === null) {
+    return {}
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return {}
+    }
+    const keys: Record<string, string> = {}
+    for (const [awardListId, key] of Object.entries(parsed)) {
+      if (typeof key === "string") {
+        keys[awardListId] = key
+      }
+    }
+    return keys
+  } catch {
+    return {}
+  }
+}
+
+export function storedEditKey(awardListId: string): string | null {
+  return editKeys()[awardListId] ?? null
+}
+
+export function storeEditKey(awardListId: string, key: string): void {
+  write(EDIT_KEYS_KEY, JSON.stringify({ ...editKeys(), [awardListId]: key }))
+}

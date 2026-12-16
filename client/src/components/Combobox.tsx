@@ -1,0 +1,130 @@
+/**
+ * Text field with a suggestion list, following the WAI-ARIA combobox pattern:
+ * arrows move through the options, Enter picks, Escape closes.
+ */
+
+import { type KeyboardEvent, type ReactNode, type Ref, useId, useState } from "react"
+
+interface ComboboxProps<T> {
+  label: string
+  placeholder: string
+  query: string
+  onQueryChange: (query: string) => void
+  options: readonly T[]
+  optionKey: (option: T) => string
+  renderOption: (option: T) => ReactNode
+  onSelect: (option: T) => void
+  /** Shown in the list instead of options: loading, empty or error text. */
+  status: string | null
+  inputRef?: Ref<HTMLInputElement>
+  autoFocus?: boolean
+}
+
+const NO_ACTIVE_OPTION = -1
+
+export function Combobox<T>({
+  label,
+  placeholder,
+  query,
+  onQueryChange,
+  options,
+  optionKey,
+  renderOption,
+  onSelect,
+  status,
+  inputRef,
+  autoFocus = false,
+}: ComboboxProps<T>) {
+  const listId = useId()
+  const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(NO_ACTIVE_OPTION)
+
+  const showList = open && (options.length > 0 || status !== null)
+  const activeOption = options[activeIndex]
+
+  function select(option: T) {
+    onSelect(option)
+    setOpen(false)
+    setActiveIndex(NO_ACTIVE_OPTION)
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    switch (event.key) {
+      case "ArrowDown": {
+        event.preventDefault()
+        setOpen(true)
+        setActiveIndex((index) => Math.min(index + 1, options.length - 1))
+        return
+      }
+      case "ArrowUp": {
+        event.preventDefault()
+        setActiveIndex((index) => Math.max(index - 1, 0))
+        return
+      }
+      case "Enter": {
+        if (!showList || activeOption === undefined) {
+          return
+        }
+        event.preventDefault()
+        select(activeOption)
+        return
+      }
+      case "Escape": {
+        setOpen(false)
+        return
+      }
+      default:
+        return
+    }
+  }
+
+  return (
+    <div className="combobox">
+      <input
+        ref={inputRef}
+        type="text"
+        role="combobox"
+        aria-label={label}
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={activeOption === undefined ? undefined : `${listId}-${activeIndex}`}
+        autoComplete="off"
+        spellCheck={false}
+        autoFocus={autoFocus}
+        placeholder={placeholder}
+        value={query}
+        onChange={(event) => {
+          onQueryChange(event.target.value)
+          setOpen(true)
+          setActiveIndex(0)
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={handleKeyDown}
+      />
+      {showList && (
+        <ul className="combobox-list" id={listId} role="listbox" aria-label={label}>
+          {options.map((option, index) => (
+            <li
+              key={optionKey(option)}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === activeIndex}
+              className="combobox-option"
+              // mousedown, not click: it fires before the input's blur closes the list.
+              onMouseDown={(event) => {
+                event.preventDefault()
+                select(option)
+              }}
+              onMouseEnter={() => setActiveIndex(index)}
+            >
+              {renderOption(option)}
+            </li>
+          ))}
+          {status !== null && <li className="combobox-status">{status}</li>}
+        </ul>
+      )}
+    </div>
+  )
+}

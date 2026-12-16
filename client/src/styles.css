@@ -1,0 +1,732 @@
+/*
+ * Stage blue carries the page, brass is reserved for the winner (the year,
+ * the headline award, the main action), and the game covers bring the color.
+ */
+:root {
+  --stage: #10143f;
+  --velvet: #1c2366;
+  --velvet-raised: #262e7a;
+  --brass: #e9b949;
+  --paper: #f3f1ff;
+  --fog: #9aa0d6;
+  --alert: #ff9a8a;
+
+  --font: "Bricolage Grotesque Variable", system-ui, sans-serif;
+
+  /* Major-third scale from a 1rem base. */
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-3: 1.953rem;
+  --step-4: 2.441rem;
+
+  --radius-small: 0.375rem;
+  --radius: 0.625rem;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--stage);
+  color: var(--paper);
+  font-family: var(--font);
+  font-size: var(--step-0);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Layout */
+
+.page {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.page-narrow {
+  max-width: 32rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.page-card {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+}
+
+.page-card .back-link {
+  justify-self: start;
+}
+
+.page-title {
+  font-size: var(--step-3);
+  font-weight: 750;
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+}
+
+.page-narrow .page-title {
+  margin-bottom: 0;
+}
+
+.back-link {
+  display: inline-block;
+  color: var(--fog);
+  text-decoration: none;
+  margin-bottom: 1.5rem;
+}
+
+.back-link:hover {
+  color: var(--paper);
+}
+
+.muted {
+  color: var(--fog);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* Controls */
+
+.button-primary,
+.button-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: var(--radius);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--brass);
+  color: var(--stage);
+  border: none;
+}
+
+.button-primary:hover {
+  background: #f3c862;
+}
+
+.button-quiet {
+  background: transparent;
+  border: 1px solid var(--velvet-raised);
+}
+
+.button-quiet:hover {
+  border-color: var(--fog);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.field-label {
+  color: var(--fog);
+  font-size: 0.875rem;
+}
+
+.field input,
+.field select,
+.combobox input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  background: var(--velvet);
+  border: 1px solid var(--velvet-raised);
+  border-radius: var(--radius-small);
+}
+
+.field input:focus,
+.field select:focus,
+.combobox input:focus {
+  border-color: var(--brass);
+  outline: none;
+}
+
+.combobox input::placeholder,
+.field input::placeholder {
+  color: var(--fog);
+  opacity: 0.7;
+}
+
+.form-error {
+  color: var(--alert);
+}
+
+/* Covers */
+
+.cover {
+  display: block;
+  object-fit: cover;
+  background: var(--velvet);
+}
+
+.cover-missing {
+  display: grid;
+  place-items: center;
+  padding: 0.25rem;
+  color: var(--fog);
+  font-size: 0.75rem;
+  text-align: center;
+  overflow: hidden;
+}
+
+.card-empty {
+  display: grid;
+  place-items: center;
+  background: var(--velvet);
+  color: var(--fog);
+  text-align: center;
+}
+
+/* Year page */
+
+.year-hero {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 3rem;
+}
+
+.year-hero-title {
+  font-size: var(--step-2);
+  font-weight: 600;
+  color: var(--fog);
+}
+
+.year-hero-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.year-hero-number {
+  font-size: clamp(6rem, 26vw, 15rem);
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+}
+
+.year-step {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 1px solid var(--velvet-raised);
+  font-size: var(--step-3);
+  line-height: 1;
+  text-decoration: none;
+  color: var(--fog);
+}
+
+.year-step:hover {
+  color: var(--paper);
+  border-color: var(--fog);
+}
+
+.empty {
+  color: var(--fog);
+  font-size: var(--step-1);
+  max-width: 32rem;
+}
+
+.preview-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 2rem 1.25rem;
+}
+
+.preview {
+  display: grid;
+  gap: 0.25rem;
+  text-decoration: none;
+}
+
+.preview-cover {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-small);
+  margin-bottom: 0.5rem;
+}
+
+.preview:hover .preview-cover {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+
+.preview-owner {
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.preview-goty {
+  color: var(--fog);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.preview-strip {
+  display: flex;
+  margin-top: 0.5rem;
+}
+
+.preview-strip-cover {
+  width: 1.5rem;
+  height: 2rem;
+  border-radius: 3px;
+  border: 2px solid var(--stage);
+  margin-right: -0.375rem;
+}
+
+.other-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Award list form */
+
+.list-form {
+  display: grid;
+  gap: 2rem;
+}
+
+.list-meta {
+  display: grid;
+  grid-template-columns: 1fr 8rem;
+  gap: 1rem;
+  max-width: 32rem;
+}
+
+.category-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.category-row {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 1rem 2rem;
+  align-items: start;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--velvet);
+}
+
+.category-label {
+  font-size: var(--step-1);
+  font-weight: 650;
+  line-height: 1.3;
+  padding-top: 0.5rem;
+}
+
+.category-row:first-child .category-label {
+  color: var(--brass);
+}
+
+.category-pickers {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.combobox {
+  position: relative;
+}
+
+.combobox-list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  background: var(--velvet);
+  border: 1px solid var(--velvet-raised);
+  border-radius: var(--radius-small);
+  box-shadow: 0 1rem 2rem rgb(5 7 30 / 0.6);
+}
+
+.combobox-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.combobox-option[aria-selected="true"] {
+  background: var(--velvet-raised);
+}
+
+.combobox-status {
+  padding: 0.75rem 0.5rem;
+  color: var(--fog);
+}
+
+.option-cover {
+  flex: none;
+  width: 2.5rem;
+  height: 3.5rem;
+  border-radius: 3px;
+}
+
+.option-cover-square {
+  height: 2.5rem;
+}
+
+.option-text {
+  display: grid;
+  line-height: 1.3;
+}
+
+.option-name {
+  font-weight: 600;
+}
+
+.option-typed {
+  color: var(--brass);
+}
+
+.option-facts,
+.option-platforms {
+  color: var(--fog);
+  font-size: 0.8125rem;
+}
+
+.picked {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.picked-cover {
+  flex: none;
+  width: 3rem;
+  height: 4.25rem;
+  border-radius: var(--radius-small);
+}
+
+.picked-character .picked-cover {
+  height: 3rem;
+}
+
+.picked-text {
+  display: grid;
+  flex: 1;
+  line-height: 1.3;
+}
+
+.picked-name {
+  font-weight: 650;
+}
+
+.picked-facts {
+  color: var(--fog);
+  font-size: 0.875rem;
+}
+
+.list-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  background: var(--stage);
+  border-top: 1px solid var(--velvet-raised);
+}
+
+.list-count {
+  color: var(--fog);
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+
+.gate {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.gate-title {
+  font-size: var(--step-3);
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.gate-text {
+  color: var(--fog);
+}
+
+.edit-key,
+.input-key {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.edit-key {
+  display: block;
+  padding: 1.25rem;
+  border: 1px dashed var(--brass);
+  border-radius: var(--radius);
+  font-size: var(--step-3);
+  font-weight: 700;
+  text-align: center;
+  color: var(--brass);
+  user-select: all;
+}
+
+/*
+ * The card. Every measure is in cqw (1% of the card's width), so the poster
+ * keeps its proportions at any display size and in the exported image.
+ */
+
+.card-frame {
+  container-type: inline-size;
+  width: min(100%, 27rem);
+}
+
+.award-card {
+  aspect-ratio: 9 / 16;
+  display: flex;
+  flex-direction: column;
+  gap: 4cqw;
+  padding: 6cqw 5.5cqw;
+  overflow: hidden;
+  border-radius: 3cqw;
+  /* A single spotlight from above, as on an award stage. */
+  background:
+    radial-gradient(ellipse 90% 45% at 50% -8%, rgb(233 185 73 / 0.22), transparent 70%),
+    var(--stage);
+  color: var(--paper);
+  font-family: var(--font);
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 3cqw;
+}
+
+.card-year {
+  font-size: 23cqw;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.74;
+  letter-spacing: -0.02em;
+  color: var(--brass);
+}
+
+.card-title {
+  order: 2;
+  font-size: 4.4cqw;
+  font-weight: 650;
+  line-height: 1.15;
+  padding-bottom: 0.4cqw;
+  overflow-wrap: anywhere;
+}
+
+.card-headline {
+  display: grid;
+  grid-template-columns: 26cqw 1fr;
+  gap: 4.5cqw;
+  align-items: center;
+}
+
+.card-headline-cover {
+  width: 26cqw;
+  aspect-ratio: 5 / 7;
+  border-radius: 1.6cqw;
+  outline: 0.8cqw solid var(--brass);
+  outline-offset: 0.8cqw;
+  font-size: 3cqw;
+}
+
+.card-headline-text {
+  display: grid;
+  gap: 1.4cqw;
+}
+
+.card-headline-label {
+  font-size: 3.6cqw;
+  font-weight: 700;
+  color: var(--brass);
+}
+
+.card-headline-name {
+  font-size: 7cqw;
+  font-weight: 800;
+  font-stretch: 85%;
+  line-height: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.card-headline-facts {
+  font-size: 3cqw;
+  color: var(--fog);
+}
+
+.card-grid {
+  flex: 1;
+  min-height: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2.6cqw;
+}
+
+.card-cell {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 2cqw;
+  border-radius: 2cqw;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.card-cell-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  font-size: 2.6cqw;
+}
+
+/* Scrim under the caption, so names stay legible over any cover. */
+.card-cell::after {
+  content: "";
+  position: absolute;
+  inset: 35% 0 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, transparent, rgb(16 20 63 / 0.94) 70%);
+}
+
+.card-cell-label {
+  font-size: 2.5cqw;
+  font-weight: 600;
+  color: var(--fog);
+  line-height: 1.2;
+}
+
+.card-cell-name {
+  font-size: 3.2cqw;
+  font-weight: 750;
+  line-height: 1.1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.card-cell-source {
+  font-size: 2.3cqw;
+  color: var(--fog);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The one orchestrated moment: the card rises onto the stage. */
+@media (prefers-reduced-motion: no-preference) {
+  .award-card {
+    animation: card-enter 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+.card-exporting .award-card {
+  border-radius: 0;
+  animation: none;
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.98);
+  }
+}
+
+@media (max-width: 40rem) {
+  .category-row {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .category-label {
+    padding-top: 0;
+  }
+
+  .list-meta {
+    grid-template-columns: 1fr 6.5rem;
+  }
+}
