@@ -68,3 +68,11 @@ pnpm ship
 
 It copies the tree over, builds the image on the server, reinstalls the Quadlet
 unit, restarts `game-awards.service` and checks that the API answers.
+
+### Backups
+
+`game-awards-backup.timer` snapshots the database once a day into
+`~/backups/game-awards/` on the server, keeping the last seven. To restore one,
+stop the service, copy the snapshot into the volume as `game-awards.sqlite`
+(`podman volume inspect game-awards-data` gives its path), delete the
+`-wal` and `-shm` files beside it, and start the service again.

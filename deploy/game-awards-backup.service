@@ -1,0 +1,11 @@
+# Runs scripts/backup.sh; started daily by game-awards-backup.timer.
+# Installed to ~/.config/systemd/user/ by scripts/deploy.sh.
+
+[Unit]
+Description=Snapshot of the Game Awards database
+Requires=game-awards.service
+After=game-awards.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/personal-projects/game-awards/scripts/backup.sh

@@ -2,7 +2,8 @@
 # Builds and restarts the site on the homelab server.
 #
 # The working tree is copied over, the image is built there with Podman, and
-# the Quadlet unit is (re)installed so systemd runs the new image. The server's
+# the Quadlet unit is (re)installed so systemd runs the new image, along with
+# the timer that snapshots the database daily. The server's
 # .env is never touched: it holds the production secrets.
 #
 # The SSH destination comes from ~/.ssh/config. Override with
@@ -42,8 +43,11 @@ ssh "$REMOTE" "set -e
     podman build --pull=newer -t localhost/$SERVICE:latest .
     mkdir -p ~/.config/containers/systemd
     cp deploy/$SERVICE.container ~/.config/containers/systemd/
+    mkdir -p ~/.config/systemd/user
+    cp deploy/$SERVICE-backup.service deploy/$SERVICE-backup.timer ~/.config/systemd/user/
     systemctl --user daemon-reload
-    systemctl --user restart $SERVICE"
+    systemctl --user restart $SERVICE
+    systemctl --user enable --now $SERVICE-backup.timer"
 
 sleep "$STARTUP_WAIT_SECONDS"
 state=$(ssh "$REMOTE" "systemctl --user is-active $SERVICE" || true)
