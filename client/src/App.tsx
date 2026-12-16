@@ -3,6 +3,7 @@ import { FIRST_AWARD_YEAR, currentYear } from "../../shared/awardList.ts"
 import { AwardListPage, type AwardListPageMode } from "./pages/AwardListPage.tsx"
 import { AwardListViewPage } from "./pages/AwardListViewPage.tsx"
 import { PAGE_NARROW, PAGE_TITLE } from "./layout.ts"
+import { CeremonyPage } from "./pages/CeremonyPage.tsx"
 import { EditKeyPage } from "./pages/EditKeyPage.tsx"
 import { YearPage } from "./pages/YearPage.tsx"
 import { Link, usePath } from "./router.tsx"
@@ -11,11 +12,13 @@ const YEAR_ROUTE = /^\/(\d{4})\/?$/
 const NEW_AWARD_LIST_ROUTE = /^\/(\d{4})\/nova\/?$/
 const AWARD_LIST_ROUTE = /^\/lista\/([\w-]+)\/?$/
 const EDIT_AWARD_LIST_ROUTE = /^\/lista\/([\w-]+)\/editar\/?$/
+const CEREMONY_ROUTE = /^\/lista\/([\w-]+)\/cerimonia\/?$/
 
 type Route =
   | { page: "year"; year: number }
   | { page: "list-form"; mode: AwardListPageMode }
   | { page: "list"; awardListId: string }
+  | { page: "ceremony"; awardListId: string }
   | { page: "edit-key" }
   | { page: "not-found" }
 
@@ -52,6 +55,11 @@ function matchRoute(path: string): Route {
     return { page: "list-form", mode: { kind: "edit", awardListId: editMatch[1] } }
   }
 
+  const ceremonyMatch = CEREMONY_ROUTE.exec(path)
+  if (ceremonyMatch?.[1] !== undefined) {
+    return { page: "ceremony", awardListId: ceremonyMatch[1] }
+  }
+
   const awardListMatch = AWARD_LIST_ROUTE.exec(path)
   if (awardListMatch?.[1] !== undefined) {
     return { page: "list", awardListId: awardListMatch[1] }
@@ -72,6 +80,8 @@ export function App() {
       return <AwardListPage key={path} mode={route.mode} />
     case "list":
       return <AwardListViewPage awardListId={route.awardListId} />
+    case "ceremony":
+      return <CeremonyPage awardListId={route.awardListId} />
     case "edit-key":
       return <EditKeyPage />
     case "not-found":

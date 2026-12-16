@@ -67,3 +67,12 @@ export function LinkIcon() {
     </Icon>
   )
 }
+
+/** A play triangle, for starting the ceremony. */
+export function PlayIcon() {
+  return (
+    <Icon size={BUTTON_ICON_SIZE}>
+      <polygon points="7 4.5 19 12 7 19.5" />
+    </Icon>
+  )
+}

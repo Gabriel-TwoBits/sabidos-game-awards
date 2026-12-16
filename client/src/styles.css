@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /*
- * The award night: stage blue carries the page, brass marks the winner, and
- * bulb light is the marquee's glow.
+ * The award night: stage blue carries the page, brass marks the winner, bulb
+ * light is the marquee's glow, and curtain red appears only in the ceremony.
  * Instrument Serif italic is the presenter's voice (category names, "E o
  * vencedor é…"); Bricolage Grotesque is everything else.
  */
@@ -14,6 +14,7 @@
   --color-brass-bright: #f3c862;
   --color-bulb: #fff4d6;
   --color-bulb-off: #2b3170;
+  --color-curtain: #b3123f;
   --color-paper: #f3f1ff;
   --color-fog: #9aa0d6;
   --color-alert: #ff9a8a;
@@ -463,6 +464,157 @@
   .share-dialog::backdrop {
     background: rgb(5 7 30 / 0.8);
   }
+
+  /* Ceremony: curtains that part, an envelope to open, confetti for the finale. */
+
+  .ceremony {
+    background:
+      radial-gradient(ellipse 45% 75% at 50% -5%, rgb(255 244 214 / 0.2), transparent 70%),
+      radial-gradient(ellipse 70% 25% at 50% 105%, rgb(233 185 73 / 0.14), transparent 70%),
+      var(--color-stage);
+  }
+
+  .ceremony-headline {
+    text-shadow: 0 0 2.5rem rgb(233 185 73 / 0.5);
+  }
+
+  .curtain {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 5;
+    width: 51%;
+    background:
+      linear-gradient(to bottom, rgb(0 0 0 / 0.25), transparent 20%, transparent 80%, rgb(0 0 0 / 0.35)),
+      repeating-linear-gradient(
+        90deg,
+        #6e0a27 0,
+        var(--color-curtain) 2rem,
+        #d9306a 2.9rem,
+        var(--color-curtain) 3.8rem,
+        #6e0a27 5.5rem
+      );
+    transition: transform 1400ms cubic-bezier(0.7, 0, 0.2, 1);
+  }
+
+  .curtain-left {
+    left: 0;
+    box-shadow: inset -1.5rem 0 2rem rgb(0 0 0 / 0.35);
+  }
+
+  .curtain-right {
+    right: 0;
+    box-shadow: inset 1.5rem 0 2rem rgb(0 0 0 / 0.35);
+  }
+
+  /* A sliver stays on each side, framing the stage. */
+  .curtain-left.curtain-open {
+    transform: translateX(-94%);
+  }
+
+  .curtain-right.curtain-open {
+    transform: translateX(94%);
+  }
+
+  .envelope {
+    position: relative;
+    display: grid;
+    place-items: end center;
+    width: min(18rem, 80vw);
+    aspect-ratio: 16 / 10;
+    padding-bottom: 1.25rem;
+    border-radius: 0.5rem;
+    background: linear-gradient(160deg, #f7d77e, var(--color-brass) 55%, #c9952c);
+    box-shadow:
+      0 1.5rem 3rem rgb(3 5 25 / 0.6),
+      0 0 3rem rgb(233 185 73 / 0.3);
+    color: var(--color-stage);
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 200ms;
+  }
+
+  .envelope:hover {
+    transform: rotate(-2deg) scale(1.03);
+  }
+
+  .envelope-flap {
+    position: absolute;
+    inset: 0 0 35% 0;
+    background: linear-gradient(to bottom, #d9a640, #c18c26);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    border-radius: 0.5rem 0.5rem 0 0;
+  }
+
+  .envelope-seal {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e14a76, var(--color-curtain) 60%, #7d0c2c);
+    box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.35);
+  }
+
+  .ceremony-cover {
+    width: clamp(10rem, 26vw, 15rem);
+    aspect-ratio: 3 / 4;
+    border-radius: 0.75rem;
+    outline: 4px solid var(--color-brass);
+    outline-offset: 6px;
+    box-shadow: 0 0 4rem rgb(233 185 73 / 0.35);
+  }
+
+  .ceremony-reveal-finale .ceremony-cover {
+    box-shadow:
+      0 0 5rem rgb(233 185 73 / 0.6),
+      0 0 10rem rgb(255 244 214 / 0.25);
+  }
+
+  .confetti {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    top: -2rem;
+    left: var(--x);
+    width: 0.55rem;
+    height: 1.1rem;
+    border-radius: 2px;
+    background: var(--color);
+    rotate: var(--spin);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ceremony-step {
+      animation: rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .ceremony-reveal .ceremony-cover {
+      animation: unveil 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .confetti-piece {
+      animation: confetti-fall 3200ms ease-in var(--delay) both;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .curtain {
+      transition: none;
+    }
+
+    .confetti {
+      display: none;
+    }
+  }
 }
 
 @keyframes bulb-on {
@@ -476,5 +628,19 @@
   from {
     opacity: 0;
     transform: translateY(1.5rem) scale(0.98);
+  }
+}
+
+@keyframes unveil {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+    filter: blur(12px) brightness(2);
+  }
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(110vh) rotate(720deg);
   }
 }

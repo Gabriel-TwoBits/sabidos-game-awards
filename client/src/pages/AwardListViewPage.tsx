@@ -4,7 +4,7 @@ import { api, errorMessage } from "../api.ts"
 import { AwardCard } from "../components/AwardCard.tsx"
 import { BackLink } from "../components/BackLink.tsx"
 import { ShareDialog } from "../components/ShareDialog.tsx"
-import { ShareIcon } from "../components/icons.tsx"
+import { PlayIcon, ShareIcon } from "../components/icons.tsx"
 import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
@@ -74,6 +74,10 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
           <ShareIcon />
           Compartilhar
         </button>
+        <Link className="button-quiet" to={`/lista/${awardList.id}/cerimonia`}>
+          <PlayIcon />
+          Assistir à cerimônia
+        </Link>
         {canEdit && (
           <Link className="button-quiet" to={`/lista/${awardList.id}/editar`}>
             Editar lista
