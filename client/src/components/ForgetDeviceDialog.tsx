@@ -12,7 +12,12 @@ export function ForgetDeviceDialog({ onForgotten, onClose }: { onForgotten: () =
   }
 
   return (
-    <Modal title={t.forgetDevice.title} onClose={onClose} className="w-[min(30rem,calc(100vw-2rem))]">
+    <Modal
+      title={t.forgetDevice.title}
+      onClose={onClose}
+      className="w-[min(30rem,calc(100vw-2rem))]"
+      showCloseButton={false}
+    >
       <p className="text-fog">{t.forgetDevice.explanation}</p>
       <div className="flex w-full flex-wrap justify-end gap-3">
         <button type="button" className="button-quiet" onClick={onClose}>

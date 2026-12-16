@@ -6,6 +6,8 @@ interface ModalProps {
   onClose: () => void
   /** Width classes; the dialog is otherwise sized by its content. */
   className: string
+  /** Off when the dialog's own buttons already offer a way out. */
+  showCloseButton?: boolean
   children: ReactNode
 }
 
@@ -13,7 +15,7 @@ interface ModalProps {
  * A native modal dialog with a title and a close button. Mounted only while
  * open: it opens itself, and Esc, the button or a backdrop click call onClose.
  */
-export function Modal({ title, onClose, className, children }: ModalProps) {
+export function Modal({ title, onClose, className, showCloseButton = true, children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const { t } = useI18n()
@@ -45,9 +47,11 @@ export function Modal({ title, onClose, className, children }: ModalProps) {
           <h2 id={titleId} className="text-[1.563rem] leading-tight font-bold">
             {title}
           </h2>
-          <button type="button" className="button-quiet" onClick={() => dialogRef.current?.close()}>
-            {t.common.close}
-          </button>
+          {showCloseButton && (
+            <button type="button" className="button-quiet" onClick={() => dialogRef.current?.close()}>
+              {t.common.close}
+            </button>
+          )}
         </div>
         {children}
       </div>
