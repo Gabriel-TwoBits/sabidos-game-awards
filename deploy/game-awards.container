@@ -1,0 +1,25 @@
+# Podman Quadlet unit: systemd generates game-awards.service from this file.
+# Installed to ~/.config/containers/systemd/ by scripts/deploy.sh, and kept up
+# across logouts by the user's linger (`loginctl enable-linger`).
+
+[Unit]
+Description=Game Awards site
+
+[Container]
+Image=localhost/game-awards:latest
+ContainerName=game-awards
+# Loopback only: Tailscale Funnel is the one way in from outside.
+PublishPort=127.0.0.1:8788:8788
+Volume=game-awards-data:/data
+# Holds the secrets only (IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, GROUP_PASSWORD).
+EnvironmentFile=%h/personal-projects/game-awards/.env
+# Set after the file so a DATA_DIR or PORT copied into it cannot move the
+# database out of the volume or the port away from the published one.
+Environment=DATA_DIR=/data
+Environment=PORT=8788
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
