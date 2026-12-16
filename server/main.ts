@@ -11,6 +11,17 @@ const CLIENT_BUILD_DIR = "./dist/client"
 const ASSETS_SEGMENT = "/assets/"
 const SECONDS_PER_YEAR = 60 * 60 * 24 * 365
 
+/** Node waits 5 minutes for a slow request by default; nothing here needs that long. */
+const REQUEST_TIMEOUT_MS = 30_000
+const HEADERS_TIMEOUT_MS = 10_000
+
+/**
+ * In the container the published port reaches the server only on all
+ * interfaces; in development, with the real secrets, only this machine may.
+ */
+const ALL_INTERFACES = "0.0.0.0"
+const LOOPBACK = "127.0.0.1"
+
 /**
  * Vite stamps a content hash into each asset name, so assets are cached for
  * good; index.html names the current ones and must always be revalidated.
@@ -44,9 +55,19 @@ if (env.isProduction) {
   })
 }
 
-const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
-  console.log(`Game Awards server listening on http://localhost:${info.port}`)
-})
+const hostname = env.isProduction ? ALL_INTERFACES : LOOPBACK
+
+const server = serve(
+  {
+    fetch: app.fetch,
+    port: env.port,
+    hostname,
+    serverOptions: { requestTimeout: REQUEST_TIMEOUT_MS, headersTimeout: HEADERS_TIMEOUT_MS },
+  },
+  (info) => {
+    console.log(`Game Awards server listening on http://${hostname}:${info.port}`)
+  },
+)
 
 /**
  * In the container Node runs as PID 1, which the kernel exempts from default
