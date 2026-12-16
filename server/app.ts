@@ -216,7 +216,8 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
 
     const editKey = newEditKey()
     const awardList = store.create(newAwardListId(), input.value, hashEditKey(editKey))
-    // The only time the key leaves the server: it is stored hashed.
+    // The only time the key leaves the server: it is stored hashed, and no cache keeps it.
+    c.header("Cache-Control", "no-store")
     return c.json({ awardList, editKey }, HTTP_STATUS.created)
   })
 
