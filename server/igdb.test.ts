@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import type { GamePick } from "../shared/awardList.ts"
+import { type GamePick, MAX_PLATFORMS } from "../shared/awardList.ts"
 import { createIgdbClient, rankByName, toGamePick } from "./igdb.ts"
 
 function game(igdbId: number, name: string): GamePick {
@@ -61,6 +61,19 @@ describe("toGamePick", () => {
     assert.equal(pick?.releaseDate, null)
     assert.deepEqual(pick?.genres, [])
     assert.equal(pick?.rating, null)
+  })
+})
+
+describe("toGamePick", () => {
+  it("fits IGDB data to what an award list accepts", () => {
+    const manyPlatforms = Array.from({ length: MAX_PLATFORMS + 1 }, (_, index) => ({ abbreviation: `P${index}` }))
+    const pick = toGamePick({ id: 1, name: "Hidden\u200BName", platforms: manyPlatforms })
+    assert.equal(pick?.name, "HiddenName")
+    assert.equal(pick?.platforms.length, MAX_PLATFORMS)
+  })
+
+  it("drops a game whose id is not a safe integer", () => {
+    assert.equal(toGamePick({ id: 1e300, name: "Huge" }), null)
   })
 })
 

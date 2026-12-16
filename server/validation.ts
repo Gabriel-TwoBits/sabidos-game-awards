@@ -13,21 +13,19 @@ import {
   type GamePick,
   IMAGE_ID_PATTERN,
   ISO_DATE_LENGTH,
+  MAX_CHARACTER_NAME_LENGTH,
+  MAX_DEVELOPER_LENGTH,
+  MAX_GAME_NAME_LENGTH,
+  MAX_GENRES,
+  MAX_GENRE_LENGTH,
   MAX_OWNER_NAME_LENGTH,
+  MAX_PLATFORMS,
+  MAX_PLATFORM_LENGTH,
   type Pick,
   type Picks,
   RATING_MAX,
   currentYear,
 } from "../shared/awardList.ts"
-
-const MAX_GAME_NAME_LENGTH = 200
-const MAX_CHARACTER_NAME_LENGTH = 80
-const MAX_DEVELOPER_LENGTH = 200
-const MAX_PLATFORM_LENGTH = 40
-const MAX_PLATFORMS = 30
-const MAX_GENRE_LENGTH = 60
-/** IGDB has fewer genres than this in total. */
-const MAX_GENRES = 30
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
@@ -41,8 +39,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0
+/** Safe as well, so an id such as 1e300 cannot pass for one. */
+export function isPositiveInteger(value: unknown): value is number {
+  return Number.isSafeInteger(value) && (value as number) > 0
 }
 
 /**

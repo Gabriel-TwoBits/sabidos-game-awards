@@ -5,8 +5,20 @@
  */
 
 import type { CharacterOption, GamePick } from "../shared/awardList.ts"
-import { IMAGE_ID_PATTERN, ISO_DATE_LENGTH } from "../shared/awardList.ts"
+import {
+  FORBIDDEN_TEXT_CHARS,
+  IMAGE_ID_PATTERN,
+  ISO_DATE_LENGTH,
+  MAX_CHARACTER_NAME_LENGTH,
+  MAX_DEVELOPER_LENGTH,
+  MAX_GAME_NAME_LENGTH,
+  MAX_GENRES,
+  MAX_GENRE_LENGTH,
+  MAX_PLATFORMS,
+  MAX_PLATFORM_LENGTH,
+} from "../shared/awardList.ts"
 import { HTTP_STATUS } from "../shared/http.ts"
+import { isPositiveInteger } from "./validation.ts"
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 const API_URL = "https://api.igdb.com/v4"
@@ -49,6 +61,23 @@ interface CachedToken {
   expiresAt: number
 }
 
+const ALL_FORBIDDEN_TEXT_CHARS = new RegExp(FORBIDDEN_TEXT_CHARS.source, "gu")
+
+/**
+ * IGDB text cut down to what validation accepts, so a pick saves as found.
+ * Forbidden characters go after the cut, which also drops a surrogate it split.
+ */
+function fittedText(value: unknown, maxLength: number): string | null {
+  if (typeof value !== "string") {
+    return null
+  }
+  const text = value.normalize("NFC").trim().slice(0, maxLength).replace(ALL_FORBIDDEN_TEXT_CHARS, "").trim()
+  if (text.length === 0) {
+    return null
+  }
+  return text
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
@@ -86,8 +115,9 @@ function releaseDateOf(unixSeconds: unknown): string | null {
 
 function genresOf(genres: unknown): string[] {
   return asArray(genres)
-    .map((genre) => (isRecord(genre) && typeof genre.name === "string" ? genre.name : null))
+    .map((genre) => (isRecord(genre) ? fittedText(genre.name, MAX_GENRE_LENGTH) : null))
     .filter(isPresent)
+    .slice(0, MAX_GENRES)
 }
 
 function ratingOf(rating: unknown): number | null {
@@ -103,8 +133,9 @@ function developerOf(involvedCompanies: unknown): string | null {
       continue
     }
     const company = involvement.company
-    if (isRecord(company) && typeof company.name === "string") {
-      return company.name
+    const name = isRecord(company) ? fittedText(company.name, MAX_DEVELOPER_LENGTH) : null
+    if (name !== null) {
+      return name
     }
   }
   return null
@@ -115,26 +146,24 @@ function platformLabel(platform: unknown): string | null {
   if (!isRecord(platform)) {
     return null
   }
-  if (typeof platform.abbreviation === "string") {
-    return platform.abbreviation
-  }
-  if (typeof platform.name === "string") {
-    return platform.name
-  }
-  return null
+  return fittedText(platform.abbreviation, MAX_PLATFORM_LENGTH) ?? fittedText(platform.name, MAX_PLATFORM_LENGTH)
 }
 
 function platformsOf(platforms: unknown): string[] {
-  return asArray(platforms).map(platformLabel).filter(isPresent)
+  return asArray(platforms).map(platformLabel).filter(isPresent).slice(0, MAX_PLATFORMS)
 }
 
 export function toGamePick(raw: unknown): GamePick | null {
-  if (!isRecord(raw) || typeof raw.id !== "number" || typeof raw.name !== "string") {
+  if (!isRecord(raw) || !isPositiveInteger(raw.id)) {
+    return null
+  }
+  const name = fittedText(raw.name, MAX_GAME_NAME_LENGTH)
+  if (name === null) {
     return null
   }
   return {
     igdbId: raw.id,
-    name: raw.name,
+    name,
     coverImageId: imageIdOf(raw.cover),
     releaseDate: releaseDateOf(raw.first_release_date),
     developer: developerOf(raw.involved_companies),
@@ -145,10 +174,14 @@ export function toGamePick(raw: unknown): GamePick | null {
 }
 
 function toCharacterOption(raw: unknown): CharacterOption | null {
-  if (!isRecord(raw) || typeof raw.id !== "number" || typeof raw.name !== "string") {
+  if (!isRecord(raw) || !isPositiveInteger(raw.id)) {
     return null
   }
-  return { igdbId: raw.id, name: raw.name, mugShotImageId: imageIdOf(raw.mug_shot) }
+  const name = fittedText(raw.name, MAX_CHARACTER_NAME_LENGTH)
+  if (name === null) {
+    return null
+  }
+  return { igdbId: raw.id, name, mugShotImageId: imageIdOf(raw.mug_shot) }
 }
 
 /** Case- and accent-insensitive form, so "ragnarok" matches "Ragnarök". */

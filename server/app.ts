@@ -17,9 +17,10 @@ import { IMAGE_ID_PATTERN, IMAGE_SIZES, type ImageSize } from "../shared/awardLi
 import type { AwardListStore } from "./db.ts"
 import { IgdbError, type IgdbClient } from "./igdb.ts"
 import { hashEditKey, newAwardListId, newEditKey, passwordMatches } from "./secrets.ts"
-import { parseAwardListInput, parseYear } from "./validation.ts"
+import { isPositiveInteger, parseAwardListInput, parseYear } from "./validation.ts"
 
 const GROUP_PASSWORD_HEADER = "X-Group-Password"
+const GAME_ID_PATTERN = /^[1-9]\d*$/
 const EDIT_KEY_HEADER = "X-Edit-Key"
 
 const IGDB_IMAGE_BASE = "https://images.igdb.com/igdb/image/upload"
@@ -140,8 +141,10 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
   })
 
   app.get("/api/games/:id/characters", requireGroupPassword, async (c) => {
-    const gameId = Number(c.req.param("id"))
-    if (!Number.isInteger(gameId) || gameId <= 0) {
+    const rawId = c.req.param("id") ?? ""
+    const gameId = Number(rawId)
+    // Digits only: Number() would also read "0x10" or "1e3" as an id.
+    if (!GAME_ID_PATTERN.test(rawId) || !isPositiveInteger(gameId)) {
       return c.json({ error: "invalid_game_id" }, HTTP_STATUS.badRequest)
     }
     try {

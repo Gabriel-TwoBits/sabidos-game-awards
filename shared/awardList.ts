@@ -35,6 +35,16 @@ export const FIRST_AWARD_YEAR = 1972
 
 export const MAX_OWNER_NAME_LENGTH = 40
 
+/** Bounds on a pick's text, enforced by the server and fitted by the IGDB client. */
+export const MAX_GAME_NAME_LENGTH = 200
+export const MAX_CHARACTER_NAME_LENGTH = 80
+export const MAX_DEVELOPER_LENGTH = 200
+export const MAX_PLATFORM_LENGTH = 40
+export const MAX_PLATFORMS = 30
+export const MAX_GENRE_LENGTH = 60
+/** IGDB has fewer genres than this in total. */
+export const MAX_GENRES = 30
+
 /**
  * Characters no name needs and that can disguise one: control characters, lone
  * surrogates, private use, bidirectional overrides and isolates, and invisible

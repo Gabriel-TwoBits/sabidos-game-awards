@@ -244,6 +244,13 @@ describe("response headers", () => {
   })
 })
 
+describe("characters", () => {
+  it("refuses a game id written in another notation", async () => {
+    const response = await setup().request("/api/games/0x10/characters", { headers: { "X-Group-Password": PASSWORD } })
+    assert.equal(response.status, HTTP_STATUS.badRequest)
+  })
+})
+
 describe("image proxy", () => {
   it("labels a relayed image as JPEG whatever IGDB says", async (t) => {
     t.mock.method(globalThis, "fetch", async () => new Response("<script>", { headers: { "Content-Type": "text/html" } }))
