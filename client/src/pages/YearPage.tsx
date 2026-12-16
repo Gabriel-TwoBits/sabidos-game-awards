@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { type AwardList, CATEGORIES, FIRST_AWARD_YEAR, currentYear } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
+import sabidosUrl from "../assets/sabidos.webp"
 import { Cover } from "../components/Cover.tsx"
 import { ForgetDeviceDialog } from "../components/ForgetDeviceDialog.tsx"
 import { ListChoiceDialog } from "../components/ListChoiceDialog.tsx"
@@ -165,27 +166,30 @@ export function YearPage({ year }: { year: number }) {
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-16 pb-20">
-      <Marquee>
-        <span className="font-serif text-[clamp(1.5rem,4vw,2.5rem)] leading-none text-bulb italic">{SHOW_NAME}</span>
-        <div className="grid w-full grid-cols-[3rem_1fr_3rem] items-center gap-2">
-          {year > FIRST_AWARD_YEAR ? (
-            <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year - 1}`} aria-label={t.year.previous(year - 1)}>
-              <Chevron direction="left" />
-            </Link>
-          ) : (
-            <span className="invisible size-12" aria-hidden="true" />
-          )}
-          <h1 className="marquee-year text-[clamp(5rem,22vw,13rem)] leading-[0.8] font-extrabold tracking-[-0.02em] tabular-nums [font-stretch:75%]">{year}</h1>
-          {year < currentYear() ? (
-            <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year + 1}`} aria-label={t.year.next(year + 1)}>
-              <Chevron direction="right" />
-            </Link>
-          ) : (
-            <span className="invisible size-12" aria-hidden="true" />
-          )}
-        </div>
-        <span className="text-fog">{listCountCaption(load, t)}</span>
-      </Marquee>
+      <div className="hosts-stage">
+        <img className="hosts" src={sabidosUrl} alt={t.year.hosts} />
+        <Marquee>
+          <span className="font-serif text-[clamp(1.5rem,4vw,2.5rem)] leading-none text-bulb italic">{SHOW_NAME}</span>
+          <div className="grid w-full grid-cols-[3rem_1fr_3rem] items-center gap-2">
+            {year > FIRST_AWARD_YEAR ? (
+              <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year - 1}`} aria-label={t.year.previous(year - 1)}>
+                <Chevron direction="left" />
+              </Link>
+            ) : (
+              <span className="invisible size-12" aria-hidden="true" />
+            )}
+            <h1 className="marquee-year text-[clamp(5rem,22vw,13rem)] leading-[0.8] font-extrabold tracking-[-0.02em] tabular-nums [font-stretch:75%]">{year}</h1>
+            {year < currentYear() ? (
+              <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year + 1}`} aria-label={t.year.next(year + 1)}>
+                <Chevron direction="right" />
+              </Link>
+            ) : (
+              <span className="invisible size-12" aria-hidden="true" />
+            )}
+          </div>
+          <span className="text-fog">{listCountCaption(load, t)}</span>
+        </Marquee>
+      </div>
 
       <div className="mt-12 mb-16 flex flex-wrap justify-center gap-3">
         {mine === undefined ? (
