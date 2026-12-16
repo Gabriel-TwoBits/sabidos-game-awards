@@ -4,6 +4,7 @@ import { api, errorMessage } from "../api.ts"
 import { AwardCard } from "../components/AwardCard.tsx"
 import { BackLink } from "../components/BackLink.tsx"
 import { ShareDialog } from "../components/ShareDialog.tsx"
+import { ShareIcon } from "../components/ShareIcon.tsx"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
 
@@ -67,6 +68,7 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
       <AwardCard awardList={awardList} ref={cardRef} />
       <div className="actions">
         <button type="button" className="button-primary" onClick={() => setSharing(true)}>
+          <ShareIcon />
           Compartilhar
         </button>
         {canEdit && (
