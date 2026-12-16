@@ -9,6 +9,7 @@ export type ApiErrorCode =
   | "wrong_edit_key"
   | "not_found"
   | "invalid_award_list"
+  | "year_full"
   | "igdb_unavailable"
   | "igdb_rate_limited"
   | "network"
@@ -20,6 +21,7 @@ const KNOWN_CODES: readonly ApiErrorCode[] = [
   "wrong_edit_key",
   "not_found",
   "invalid_award_list",
+  "year_full",
   "igdb_unavailable",
   "igdb_rate_limited",
 ]
@@ -52,6 +54,8 @@ export function errorMessage(error: unknown, errors: Messages["errors"]): string
       return errors.notFound
     case "invalid_award_list":
       return errors.invalidAwardList(error.detail)
+    case "year_full":
+      return errors.yearFull
     case "igdb_unavailable":
       return errors.igdbUnavailable
     case "igdb_rate_limited":

@@ -19,6 +19,7 @@ export interface AwardListStore {
   findByEditKeyHash(editKeyHash: string): AwardList | null
   editKeyHashOf(id: string): string | null
   listByYear(year: number): AwardList[]
+  countByYear(year: number): number
   yearsWithAwardLists(): number[]
 }
 
@@ -95,6 +96,7 @@ export function openAwardListStore(dataDir: string): AwardListStore {
   const selectByKey = db.prepare(`SELECT ${columns} FROM award_lists WHERE edit_key_hash = ?`)
   const selectKeyHash = db.prepare(`SELECT edit_key_hash FROM award_lists WHERE id = ?`)
   const selectByYear = db.prepare(`SELECT ${columns} FROM award_lists WHERE year = ? ORDER BY created_at`)
+  const countYear = db.prepare(`SELECT COUNT(*) AS total FROM award_lists WHERE year = ?`)
   const selectYears = db.prepare(`SELECT DISTINCT year FROM award_lists ORDER BY year DESC`)
 
   function get(id: string): AwardList | null {
@@ -141,6 +143,14 @@ export function openAwardListStore(dataDir: string): AwardListStore {
 
     listByYear(year) {
       return selectByYear.all(year).map(toAwardList)
+    },
+
+    countByYear(year) {
+      const total = (countYear.get(year) as { total?: unknown } | undefined)?.total
+      if (typeof total !== "number") {
+        throw new Error(`Unexpected count row shape: ${JSON.stringify(total)}`)
+      }
+      return total
     },
 
     yearsWithAwardLists() {

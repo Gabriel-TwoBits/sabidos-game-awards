@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 import type { AwardList, AwardListInput, GamePick } from "../shared/awardList.ts"
 import { currentYear } from "../shared/awardList.ts"
 import { HTTP_STATUS } from "../shared/http.ts"
-import { createApp } from "./app.ts"
+import { MAX_AWARD_LISTS_PER_YEAR, createApp } from "./app.ts"
 import { openAwardListStore } from "./db.ts"
 import type { IgdbClient } from "./igdb.ts"
 
@@ -186,6 +186,18 @@ describe("award lists", () => {
       }),
     )
     assert.equal(response.status, HTTP_STATUS.badRequest)
+  })
+
+  it("refuses a new list once the year is full", async () => {
+    const app = setup()
+    for (let created = 0; created < MAX_AWARD_LISTS_PER_YEAR; created++) {
+      await createAwardList(app)
+    }
+    const response = await app.request(
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList(), { "X-Group-Password": PASSWORD }),
+    )
+    assert.equal(response.status, HTTP_STATUS.conflict)
   })
 
   it("refuses a body far larger than any award list", async () => {

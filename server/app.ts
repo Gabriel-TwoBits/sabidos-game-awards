@@ -31,6 +31,12 @@ const MS_PER_MINUTE = 60_000
 const MAX_PASSWORD_FAILURES_PER_WINDOW = 20
 const PASSWORD_FAILURE_WINDOW_MS = 15 * MS_PER_MINUTE
 
+/**
+ * Far above any group of friends, and it keeps the public year listing, which
+ * returns every list of the year at once, a few MB at most.
+ */
+export const MAX_AWARD_LISTS_PER_YEAR = 100
+
 const BYTES_PER_KIB = 1024
 /** A full ten-category award list is about 40 KiB of JSON. */
 const MAX_REQUEST_BODY_BYTES = 64 * BYTES_PER_KIB
@@ -170,6 +176,10 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
       return c.json({ error: "invalid_award_list", detail: input.error }, HTTP_STATUS.badRequest)
     }
 
+    if (store.countByYear(input.value.year) >= MAX_AWARD_LISTS_PER_YEAR) {
+      return c.json({ error: "year_full" }, HTTP_STATUS.conflict)
+    }
+
     const editKey = newEditKey()
     const awardList = store.create(newAwardListId(), input.value, hashEditKey(editKey))
     // The only time the key leaves the server: it is stored hashed.
@@ -213,6 +223,15 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     const input = parseAwardListInput(await readJson(c))
     if (!input.ok) {
       return c.json({ error: "invalid_award_list", detail: input.error }, HTTP_STATUS.badRequest)
+    }
+
+    const current = store.get(id)
+    if (current === null) {
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
+    }
+    // Moving lists between years would otherwise fill a year past the cap.
+    if (input.value.year !== current.year && store.countByYear(input.value.year) >= MAX_AWARD_LISTS_PER_YEAR) {
+      return c.json({ error: "year_full" }, HTTP_STATUS.conflict)
     }
 
     const awardList = store.update(id, input.value)
