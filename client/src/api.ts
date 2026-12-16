@@ -167,8 +167,12 @@ export const api = {
     return body.awardList
   },
 
-  async lookupAwardList(editKey: string): Promise<AwardList> {
-    const body = await request<{ awardList: AwardList }>("/api/lists/lookup", { method: "POST", body: { editKey } })
+  async lookupAwardList(editKey: string, password: string): Promise<AwardList> {
+    const body = await request<{ awardList: AwardList }>("/api/lists/lookup", {
+      method: "POST",
+      body: { editKey },
+      password,
+    })
     return body.awardList
   },
 }

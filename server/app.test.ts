@@ -74,6 +74,13 @@ describe("group password", () => {
     assert.equal(response.status, HTTP_STATUS.unauthorized)
   })
 
+  it("refuses finding an award list by edit key without it", async () => {
+    const app = setup()
+    const { editKey } = await createAwardList(app)
+    const response = await app.request("/api/lists/lookup", jsonRequest("POST", { editKey }))
+    assert.equal(response.status, HTTP_STATUS.unauthorized)
+  })
+
   it("is not needed to read award lists", async () => {
     const app = setup()
     const { awardList } = await createAwardList(app)
@@ -121,7 +128,10 @@ describe("award lists", () => {
   it("finds an award list by its edit key", async () => {
     const app = setup()
     const { awardList, editKey } = await createAwardList(app)
-    const response = await app.request("/api/lists/lookup", jsonRequest("POST", { editKey }))
+    const response = await app.request(
+      "/api/lists/lookup",
+      jsonRequest("POST", { editKey }, { "X-Group-Password": PASSWORD }),
+    )
     const body = (await response.json()) as { awardList: AwardList }
     assert.equal(body.awardList.id, awardList.id)
   })

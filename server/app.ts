@@ -2,8 +2,9 @@
  * HTTP routes. Built by a factory so tests can run them against an in-memory
  * store and a fake IGDB client.
  *
- * Reading published award lists is public. Searching IGDB and writing award
- * lists sit behind the group password, sent by the client in `X-Group-Password`.
+ * Reading published award lists is public. Searching IGDB, writing award lists
+ * and finding one by its edit key sit behind the group password, sent by the
+ * client in `X-Group-Password`.
  * Editing an award list also needs its edit key, in `X-Edit-Key`.
  */
 
@@ -153,8 +154,11 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     return c.json({ awardList, editKey }, HTTP_STATUS.created)
   })
 
-  /** Finds the award list an edit key opens, for someone returning on another device. */
-  app.post("/api/lists/lookup", async (c) => {
+  /**
+   * Finds the award list an edit key opens, for someone returning on another
+   * device. Behind the password like every other route that reads a body.
+   */
+  app.post("/api/lists/lookup", requireGroupPassword, async (c) => {
     const body = await readJson(c)
     const editKey = typeof body === "object" && body !== null ? (body as Record<string, unknown>).editKey : null
     if (typeof editKey !== "string" || editKey.trim().length === 0) {
