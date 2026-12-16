@@ -11,6 +11,7 @@
 import type { Ref } from "react"
 import { type AwardListInput, CATEGORIES } from "../../../shared/awardList.ts"
 import { useI18n } from "../i18n.tsx"
+import { SHOW_NAME } from "../messages.ts"
 import { gameFacts, pickDisplay } from "../picks.ts"
 import { Cover } from "./Cover.tsx"
 
@@ -35,7 +36,7 @@ export function AwardCard({ awardList, ref }: AwardCardProps) {
             {awardList.year}
           </span>
           <span className="card-title">
-            <span className="card-title-show">Game Awards</span>
+            <span className="card-title-show">{SHOW_NAME}</span>
             <span className="card-title-owner">{owner.length > 0 ? t.common.ownedBy(owner) : t.common.ownedBySomeone}</span>
           </span>
         </header>

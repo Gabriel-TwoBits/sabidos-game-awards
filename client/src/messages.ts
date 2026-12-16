@@ -5,6 +5,9 @@
 
 import { type CategoryId, RATING_MAX } from "../../shared/awardList.ts"
 
+/** The show's name, the same in every language. */
+export const SHOW_NAME = "Sabidos Game Awards"
+
 interface CategoryNames {
   label: string
   /** For the card, where every cell is narrow. */
@@ -62,7 +65,7 @@ const ptBR = {
     pageNotFound: "Página não encontrada",
     ownedBy: (name: string) => `de ${name}`,
     ownedBySomeone: "de alguém",
-    showTitle: (year: number) => `Game Awards ${year}`,
+    showTitle: (year: number) => `${SHOW_NAME} ${year}`,
   },
 
   errors: {
@@ -250,7 +253,7 @@ const en: Messages = {
     pageNotFound: "Page not found",
     ownedBy: (name) => `by ${name}`,
     ownedBySomeone: "by someone",
-    showTitle: (year) => `Game Awards ${year}`,
+    showTitle: (year) => `${SHOW_NAME} ${year}`,
   },
 
   errors: {

@@ -177,7 +177,7 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
           </div>
           <ShareDialog
             cardRef={cardRef}
-            fileName={`game-awards-${awardList.year}-${slugify(awardList.ownerName)}.png`}
+            fileName={`sabidos-game-awards-${awardList.year}-${slugify(awardList.ownerName)}.png`}
             onClose={() => setSharing(false)}
           />
         </>

@@ -7,7 +7,7 @@ import { ListChoiceDialog } from "../components/ListChoiceDialog.tsx"
 import { Marquee } from "../components/Marquee.tsx"
 import { Chevron } from "../components/icons.tsx"
 import { useI18n } from "../i18n.tsx"
-import type { Messages } from "../messages.ts"
+import { type Messages, SHOW_NAME } from "../messages.ts"
 import { pickDisplay } from "../picks.ts"
 import { Link } from "../router.tsx"
 import { hasStoredSecrets, storedEditKey } from "../storage.ts"
@@ -166,7 +166,7 @@ export function YearPage({ year }: { year: number }) {
   return (
     <main className="mx-auto max-w-6xl px-5 pt-16 pb-20">
       <Marquee>
-        <span className="font-serif text-[clamp(1.5rem,4vw,2.5rem)] leading-none text-bulb italic">Game Awards</span>
+        <span className="font-serif text-[clamp(1.5rem,4vw,2.5rem)] leading-none text-bulb italic">{SHOW_NAME}</span>
         <div className="grid w-full grid-cols-[3rem_1fr_3rem] items-center gap-2">
           {year > FIRST_AWARD_YEAR ? (
             <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year - 1}`} aria-label={t.year.previous(year - 1)}>
