@@ -236,6 +236,14 @@ describe("award lists", () => {
   })
 })
 
+describe("response headers", () => {
+  it("forbid framing and sniffing", async () => {
+    const response = await setup().request("/api/years")
+    assert.match(response.headers.get("Content-Security-Policy") ?? "", /frame-ancestors 'none'/)
+    assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff")
+  })
+})
+
 describe("image proxy", () => {
   it("refuses sizes outside the allowlist", async () => {
     const response = await setup().request("/api/img/original/co4jni.jpg")

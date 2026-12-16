@@ -11,6 +11,7 @@
 import type { Context, Next } from "hono"
 import { Hono } from "hono"
 import { bodyLimit } from "hono/body-limit"
+import { secureHeaders } from "hono/secure-headers"
 import { HTTP_STATUS } from "../shared/http.ts"
 import { IMAGE_ID_PATTERN, IMAGE_SIZES, type ImageSize } from "../shared/awardList.ts"
 import type { AwardListStore } from "./db.ts"
@@ -66,6 +67,28 @@ async function readJson(c: Context): Promise<unknown> {
 
 export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
   const app = new Hono()
+
+  // First, so the client build main.ts serves from this app gets the headers too.
+  // The share card export draws images from data: and blob: URLs, and resolves
+  // font URLs through a <base> pointing at this origin's stylesheet.
+  app.use(
+    "*",
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+      xFrameOptions: "DENY",
+    }),
+  )
 
   // Counts streamed bytes too, so a body without Content-Length is cut off as well.
   app.use(
