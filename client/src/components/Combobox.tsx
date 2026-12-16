@@ -103,9 +103,10 @@ export function Combobox<T>({
         onBlur={() => setOpen(false)}
         onKeyDown={handleKeyDown}
       />
+      {/* Above the list form's sticky footer (z-20), which it would otherwise slide under. */}
       {showList && (
         <ul
-          className="absolute inset-x-0 top-[calc(100%+0.25rem)] z-10 max-h-88 overflow-y-auto rounded-md border border-velvet-raised bg-velvet p-1 shadow-[0_1rem_2rem_rgb(5_7_30/0.6)]"
+          className="absolute inset-x-0 top-[calc(100%+0.25rem)] z-30 max-h-88 overflow-y-auto rounded-md border border-velvet-raised bg-velvet p-1 shadow-[0_1rem_2rem_rgb(5_7_30/0.6)]"
           id={listId}
           role="listbox"
           aria-label={label}
