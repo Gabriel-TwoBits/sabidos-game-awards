@@ -1,0 +1,13 @@
+# Podman Quadlet pod holding the site and its Tailscale node. The pod owns the
+# network namespace, so the node reaches the site on 127.0.0.1:8788 and either
+# container can be replaced without taking the other's network with it.
+# Installed to ~/.config/containers/systemd/ by scripts/deploy.sh.
+
+[Pod]
+PodName=sabidos-game-awards-pod
+# Loopback only, for the deploy health check: the way in from outside is the
+# Tailscale node in sabidos-game-awards-tailscale.container.
+PublishPort=127.0.0.1:8788:8788
+
+[Install]
+WantedBy=default.target

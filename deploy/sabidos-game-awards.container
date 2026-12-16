@@ -8,8 +8,8 @@ Description=Sabidos Game Awards site
 [Container]
 Image=localhost/sabidos-game-awards:latest
 ContainerName=sabidos-game-awards
-# Loopback only: Tailscale Funnel is the one way in from outside.
-PublishPort=127.0.0.1:8788:8788
+# The pod publishes the port and holds the network the Tailscale node shares.
+Pod=sabidos-game-awards.pod
 Volume=sabidos-game-awards-data:/data
 # Holds the secrets only (IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, GROUP_PASSWORD).
 EnvironmentFile=%h/personal-projects/sabidos-game-awards/.env

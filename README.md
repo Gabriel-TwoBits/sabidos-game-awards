@@ -50,19 +50,22 @@ pnpm typecheck
 
 The site runs on the homelab server as a rootless Podman container managed by a
 Quadlet unit (`deploy/sabidos-game-awards.container`), with the database in the
-`sabidos-game-awards-data` volume, listening on `127.0.0.1:8788`.
+`sabidos-game-awards-data` volume. It shares a pod
+(`deploy/sabidos-game-awards.pod`) with its own Tailscale node, and the pod
+listens on `127.0.0.1:8788`.
 
 One-time setup on the server:
 
 1. Create `~/personal-projects/sabidos-game-awards/.env` holding only
    `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` and `GROUP_PASSWORD`, readable by
    its owner only (`chmod 600`; each deploy enforces it too).
-2. Expose it through Tailscale Funnel on its own HTTPS port, leaving `:443` to
-   what already uses it:
-
-   ```sh
-   tailscale funnel --bg --https=8443 http://127.0.0.1:8788
-   ```
+2. Create `~/personal-projects/sabidos-game-awards/.env.tailscale` holding
+   `TS_AUTHKEY=` and a one-off, non-ephemeral auth key from the Tailscale admin
+   console. The site's own node, `sabidos`, joins the tailnet with it and
+   serves the site through Funnel at `https://sabidos.<tailnet>.ts.net`
+   (`deploy/sabidos-game-awards-tailscale.container`). Once the node shows up
+   in the admin console, disable its key expiry, or it drops off the tailnet
+   and the site goes offline when the key expires.
 
 Every deploy after that:
 
@@ -71,7 +74,8 @@ pnpm ship
 ```
 
 It copies the tree over, builds the image on the server, reinstalls the Quadlet
-unit, restarts `sabidos-game-awards.service` and checks that the API answers.
+units, restarts the site and its Tailscale node, and checks that the API
+answers.
 
 ### Backups
 
