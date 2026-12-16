@@ -67,6 +67,17 @@ export function storeEditKey(awardListId: string, key: string): void {
   write(EDIT_KEYS_KEY, JSON.stringify({ ...editKeys(), [awardListId]: key }))
 }
 
+/** Whether this browser holds anything that grants writing: the password or an edit key. */
+export function hasStoredSecrets(): boolean {
+  return storedPassword() !== null || Object.keys(editKeys()).length > 0
+}
+
+/** Removes the password and every edit key; the language picked stays. */
+export function forgetStoredSecrets(): void {
+  write(PASSWORD_KEY, null)
+  write(EDIT_KEYS_KEY, null)
+}
+
 export function storedLocale(): string | null {
   return read(LOCALE_KEY)
 }

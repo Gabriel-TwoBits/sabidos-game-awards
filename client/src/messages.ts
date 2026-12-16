@@ -178,6 +178,15 @@ const ptBR = {
     submit: "Abrir lista",
   },
 
+  forgetDevice: {
+    open: "Esquecer este dispositivo",
+    title: "Esquecer este dispositivo?",
+    explanation:
+      "Este navegador apaga a senha do grupo e as chaves de edição das listas que você criou ou abriu aqui. Para editar de novo, vai precisar digitar a senha e a chave, então anote suas chaves antes.",
+    cancel: "Cancelar",
+    confirm: "Esquecer",
+  },
+
   share: {
     title: "Compartilhar",
     download: "Baixar imagem",
@@ -355,6 +364,15 @@ const en: Messages = {
     field: "Edit key",
     looking: "Looking…",
     submit: "Open list",
+  },
+
+  forgetDevice: {
+    open: "Forget this device",
+    title: "Forget this device?",
+    explanation:
+      "This browser deletes the group password and the edit keys of the lists you created or opened here. To edit again you will need to type the password and the key, so write your keys down first.",
+    cancel: "Cancel",
+    confirm: "Forget",
   },
 
   share: {

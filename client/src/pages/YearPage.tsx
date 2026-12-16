@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { type AwardList, CATEGORIES, FIRST_AWARD_YEAR, currentYear } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
 import { Cover } from "../components/Cover.tsx"
+import { ForgetDeviceDialog } from "../components/ForgetDeviceDialog.tsx"
 import { ListChoiceDialog } from "../components/ListChoiceDialog.tsx"
 import { Marquee } from "../components/Marquee.tsx"
 import { Chevron } from "../components/icons.tsx"
@@ -9,7 +10,7 @@ import { useI18n } from "../i18n.tsx"
 import type { Messages } from "../messages.ts"
 import { pickDisplay } from "../picks.ts"
 import { Link } from "../router.tsx"
-import { storedEditKey } from "../storage.ts"
+import { hasStoredSecrets, storedEditKey } from "../storage.ts"
 
 type Load = { state: "loading" } | { state: "ready"; awardLists: AwardList[] } | { state: "failed"; error: unknown }
 
@@ -130,6 +131,8 @@ export function YearPage({ year }: { year: number }) {
   const [years, setYears] = useState<number[]>([])
   const [view, setView] = useState<View>("people")
   const [chosen, setChosen] = useState<AwardList | null>(null)
+  const [holdsSecrets, setHoldsSecrets] = useState(hasStoredSecrets)
+  const [forgetting, setForgetting] = useState(false)
   const { t } = useI18n()
 
   useEffect(() => {
@@ -241,7 +244,24 @@ export function YearPage({ year }: { year: number }) {
         </nav>
       )}
 
+      {holdsSecrets && (
+        <div className="mt-20 flex justify-center">
+          <button type="button" className="button-quiet text-sm" onClick={() => setForgetting(true)}>
+            {t.forgetDevice.open}
+          </button>
+        </div>
+      )}
+
       {chosen !== null && <ListChoiceDialog awardList={chosen} onClose={() => setChosen(null)} />}
+      {forgetting && (
+        <ForgetDeviceDialog
+          onForgotten={() => {
+            setHoldsSecrets(false)
+            setForgetting(false)
+          }}
+          onClose={() => setForgetting(false)}
+        />
+      )}
     </main>
   )
 }
