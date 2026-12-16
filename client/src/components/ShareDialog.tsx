@@ -2,8 +2,9 @@ import { toPng } from "html-to-image"
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react"
 import { DownloadIcon, LinkIcon } from "./icons.tsx"
 
-/** The exported PNG is 1080 px wide, the width phones post stories at. */
+/** The exported PNG is a full story frame: 1080 × 1920, whatever size the card is on screen. */
 const EXPORT_WIDTH_PX = 1080
+const EXPORT_HEIGHT_PX = 1920
 const COPIED_FEEDBACK_MS = 2000
 
 const PREVIEW_BOX = "aspect-[9/16] h-[min(60dvh,34rem)] rounded-md"
@@ -22,7 +23,8 @@ async function renderCard(card: HTMLDivElement): Promise<string> {
   // Square corners in the image: a story is full-bleed.
   card.classList.add("card-exporting")
   try {
-    return await toPng(card, { pixelRatio: EXPORT_WIDTH_PX / card.offsetWidth })
+    // A ratio derived from offsetWidth lands a pixel short when the on-screen height is fractional.
+    return await toPng(card, { pixelRatio: 1, canvasWidth: EXPORT_WIDTH_PX, canvasHeight: EXPORT_HEIGHT_PX })
   } finally {
     card.classList.remove("card-exporting")
   }
