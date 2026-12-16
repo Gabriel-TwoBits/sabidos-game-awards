@@ -12,10 +12,13 @@ import {
   currentYear,
 } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
+import { AwardCard } from "../components/AwardCard.tsx"
+import { BulbMeter } from "../components/BulbMeter.tsx"
 import { CharacterPicker } from "../components/CharacterPicker.tsx"
 import { GamePicker } from "../components/GamePicker.tsx"
 import { PasswordGate } from "../components/PasswordGate.tsx"
 import { BackLink } from "../components/BackLink.tsx"
+import { FIELD, FIELD_LABEL, FORM_ERROR, PAGE_NARROW, PAGE_TITLE } from "../layout.ts"
 import { Link, navigate } from "../router.tsx"
 import { storeEditKey, storePassword, storedEditKey, storedPassword } from "../storage.ts"
 
@@ -132,7 +135,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
 
   if (password === null) {
     return (
-      <main className="page page-narrow">
+      <main className={PAGE_NARROW}>
         <PasswordGate onAccepted={setPassword} />
       </main>
     )
@@ -144,19 +147,19 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
 
   switch (load.state) {
     case "loading":
-      return <main className="page page-narrow">Carregando a lista…</main>
+      return <main className={PAGE_NARROW}>Carregando a lista…</main>
     case "failed":
       return (
-        <main className="page page-narrow">
-          <p className="form-error" role="alert">
+        <main className={PAGE_NARROW}>
+          <p className={FORM_ERROR} role="alert">
             {load.message}
           </p>
         </main>
       )
     case "missing-key":
       return (
-        <main className="page page-narrow">
-          <h1 className="page-title">Precisa da chave</h1>
+        <main className={PAGE_NARROW}>
+          <h1 className={PAGE_TITLE}>Precisa da chave</h1>
           <p>Este navegador não tem a chave de edição dessa lista.</p>
           <Link className="button-primary" to="/editar">
             Digitar minha chave
@@ -217,78 +220,95 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
   }
 
   return (
-    <main className="page">
+    <main className="mx-auto max-w-[76rem] px-5 pt-8 pb-16">
       <BackLink to={`/${form.year}`}>Voltar para {form.year}</BackLink>
-      <h1 className="page-title">{mode.kind === "new" ? "Monte sua lista" : "Editar sua lista"}</h1>
+      <h1 className={`${PAGE_TITLE} mb-8`}>{mode.kind === "new" ? "Monte sua lista" : "Editar sua lista"}</h1>
 
-      <form className="list-form" onSubmit={handleSubmit} noValidate>
-        <div className="list-meta">
-          <label className="field">
-            <span className="field-label">Seu nome</span>
-            <input
-              type="text"
-              autoComplete="nickname"
-              maxLength={MAX_OWNER_NAME_LENGTH}
-              value={form.ownerName}
-              onChange={(event) => updateForm({ ownerName: event.target.value })}
-            />
-          </label>
-          <label className="field field-year">
-            <span className="field-label">Ano</span>
-            <select value={form.year} onChange={(event) => updateForm({ year: Number(event.target.value) })}>
-              {yearsOffered().map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+      <div className="grid items-start gap-16 lg:grid-cols-[1fr_22rem]">
+        <form className="grid gap-8" onSubmit={handleSubmit} noValidate>
+          <div className="grid max-w-lg grid-cols-[1fr_6.5rem] gap-4 sm:grid-cols-[1fr_8rem]">
+            <label className={FIELD}>
+              <span className={FIELD_LABEL}>Seu nome</span>
+              <input
+                className="input"
+                type="text"
+                autoComplete="nickname"
+                maxLength={MAX_OWNER_NAME_LENGTH}
+                value={form.ownerName}
+                onChange={(event) => updateForm({ ownerName: event.target.value })}
+              />
+            </label>
+            <label className={FIELD}>
+              <span className={FIELD_LABEL}>Ano</span>
+              <select className="input" value={form.year} onChange={(event) => updateForm({ year: Number(event.target.value) })}>
+                {yearsOffered().map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-        <ol className="category-list">
-          {CATEGORIES.map((category) => {
-            const draft = form.drafts[category.id] ?? null
-            return (
-              <li key={category.id} className="category-row">
-                <h2 className="category-label">{category.label}</h2>
-                <div className="category-pickers">
-                  <GamePicker
-                    label={`${category.label}: jogo`}
-                    value={draft?.game ?? null}
-                    password={activePassword}
-                    onPasswordRejected={forgetPassword}
-                    onChange={(game) => setDraft(category.id, game === null ? null : { game, character: null })}
-                  />
-                  {category.kind === "character" && draft !== null && (
-                    <CharacterPicker
-                      label={`${category.label}: personagem`}
-                      gameId={draft.game.igdbId}
-                      value={draft.character}
+          <ol>
+            {CATEGORIES.map((category) => {
+              const draft = form.drafts[category.id] ?? null
+              return (
+                <li
+                  key={category.id}
+                  className="group grid gap-3 border-t border-velvet py-6 md:grid-cols-[15rem_1fr] md:gap-x-8"
+                >
+                  <h2 className="font-serif text-[1.75rem] leading-tight italic group-first:text-brass md:pt-0.5">
+                    {category.label}
+                  </h2>
+                  <div className="grid gap-3">
+                    <GamePicker
+                      label={`${category.label}: jogo`}
+                      value={draft?.game ?? null}
                       password={activePassword}
                       onPasswordRejected={forgetPassword}
-                      onChange={(character) => setDraft(category.id, { game: draft.game, character })}
+                      onChange={(game) => setDraft(category.id, game === null ? null : { game, character: null })}
                     />
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
+                    {category.kind === "character" && draft !== null && (
+                      <CharacterPicker
+                        label={`${category.label}: personagem`}
+                        gameId={draft.game.igdbId}
+                        value={draft.character}
+                        password={activePassword}
+                        onPasswordRejected={forgetPassword}
+                        onChange={(character) => setDraft(category.id, { game: draft.game, character })}
+                      />
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
 
-        <div className="list-footer">
-          <span className="list-count">
-            {pickedCount} de {CATEGORIES.length} categorias
-          </span>
-          {problem !== null && (
-            <p className="form-error" role="alert">
-              {problem}
-            </p>
-          )}
-          <button type="submit" className="button-primary" disabled={saving}>
-            {saving ? "Salvando…" : "Salvar lista"}
-          </button>
-        </div>
-      </form>
+          {/* Bleeds past the column so italic overhangs scrolling underneath stay hidden. */}
+          <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-4 border-t border-velvet-raised bg-stage px-4 py-4">
+            <span className="mr-auto inline-flex items-center gap-3 text-fog tabular-nums">
+              <BulbMeter lit={pickedCount} total={CATEGORIES.length} />
+              <span>
+                {pickedCount} de {CATEGORIES.length}
+              </span>
+            </span>
+            {problem !== null && (
+              <p className={FORM_ERROR} role="alert">
+                {problem}
+              </p>
+            )}
+            <button type="submit" className="button-primary" disabled={saving}>
+              {saving ? "Salvando…" : "Salvar lista"}
+            </button>
+          </div>
+        </form>
+
+        <aside className="sticky top-6 hidden justify-items-center gap-3 lg:grid" aria-label="Prévia do card">
+          <p className="font-serif text-xl text-fog italic">O card vai ficando assim</p>
+          <AwardCard awardList={toInput(form)} />
+        </aside>
+      </div>
     </main>
   )
 }
@@ -310,16 +330,19 @@ function KeyReveal({ awardList, editKey }: { awardList: AwardList; editKey: stri
   }
 
   return (
-    <main className="page page-narrow">
-      <h1 className="page-title">Lista salva</h1>
+    <main className={PAGE_NARROW}>
+      <h1 className={PAGE_TITLE}>Lista salva</h1>
       <p>
         Esta é a chave de edição da sua lista. Este navegador já guardou, mas anote: é ela que deixa você editar de
         outro aparelho.
       </p>
-      <output className="edit-key" aria-label="Chave de edição">
+      <output
+        className="block rounded-[0.625rem] border border-dashed border-brass p-5 text-center text-[1.953rem] font-bold tracking-[0.08em] text-brass tabular-nums select-all"
+        aria-label="Chave de edição"
+      >
         {editKey}
       </output>
-      <div className="actions">
+      <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="button-quiet" onClick={copyKey}>
           {copied ? "Chave copiada" : "Copiar chave"}
         </button>

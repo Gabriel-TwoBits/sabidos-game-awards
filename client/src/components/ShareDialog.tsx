@@ -6,6 +6,9 @@ import { DownloadIcon, LinkIcon } from "./icons.tsx"
 const EXPORT_WIDTH_PX = 1080
 const COPIED_FEEDBACK_MS = 2000
 
+const PREVIEW_BOX = "aspect-[9/16] h-[min(60dvh,34rem)] rounded-md"
+const PREVIEW_STATUS = "grid place-items-center bg-velvet p-6 text-center"
+
 type Preview = { state: "generating" } | { state: "ready"; dataUrl: string } | { state: "failed" }
 
 interface ShareDialogProps {
@@ -85,10 +88,16 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
   }
 
   return (
-    <dialog ref={dialogRef} className="share-dialog" aria-labelledby="share-title" onClose={onClose} onClick={closeOnBackdrop}>
-      <div className="share-body">
-        <div className="share-head">
-          <h2 id="share-title" className="share-title">
+    <dialog
+      ref={dialogRef}
+      className="share-dialog m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[0.625rem] border border-velvet-raised bg-stage p-0 text-paper"
+      aria-labelledby="share-title"
+      onClose={onClose}
+      onClick={closeOnBackdrop}
+    >
+      <div className="grid justify-items-center gap-4 px-5 pt-4 pb-5">
+        <div className="flex w-full items-center justify-between">
+          <h2 id="share-title" className="text-[1.563rem] font-bold">
             Compartilhar
           </h2>
           <button type="button" className="button-quiet" onClick={close}>
@@ -98,7 +107,8 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
 
         <SharePreview preview={preview} />
 
-        <div className="share-actions">
+        {/* Side by side when both fit, stacked full-width on narrow phones. */}
+        <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
           {preview.state === "ready" ? (
             <a className="button-primary" href={preview.dataUrl} download={fileName}>
               <DownloadIcon />
@@ -123,12 +133,12 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
 function SharePreview({ preview }: { preview: Preview }) {
   switch (preview.state) {
     case "generating":
-      return <div className="share-preview share-preview-status">Gerando a imagem…</div>
+      return <div className={`${PREVIEW_BOX} ${PREVIEW_STATUS} text-fog`}>Gerando a imagem…</div>
     case "ready":
-      return <img className="share-preview" src={preview.dataUrl} alt="Prévia da imagem do card" />
+      return <img className={PREVIEW_BOX} src={preview.dataUrl} alt="Prévia da imagem do card" />
     case "failed":
       return (
-        <div className="share-preview share-preview-status form-error" role="alert">
+        <div className={`${PREVIEW_BOX} ${PREVIEW_STATUS} text-alert`} role="alert">
           Não deu para gerar a imagem. Feche, espere as capas carregarem e tente de novo.
         </div>
       )

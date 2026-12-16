@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { FIRST_AWARD_YEAR, currentYear } from "../../shared/awardList.ts"
 import { AwardListPage, type AwardListPageMode } from "./pages/AwardListPage.tsx"
 import { AwardListViewPage } from "./pages/AwardListViewPage.tsx"
+import { PAGE_NARROW, PAGE_TITLE } from "./layout.ts"
 import { EditKeyPage } from "./pages/EditKeyPage.tsx"
 import { YearPage } from "./pages/YearPage.tsx"
 import { Link, usePath } from "./router.tsx"
@@ -75,8 +76,8 @@ export function App() {
       return <EditKeyPage />
     case "not-found":
       return (
-        <main className="page page-narrow">
-          <h1 className="page-title">Página não encontrada</h1>
+        <main className={PAGE_NARROW}>
+          <h1 className={PAGE_TITLE}>Página não encontrada</h1>
           <Link className="button-primary" to="/">
             Ver as listas deste ano
           </Link>

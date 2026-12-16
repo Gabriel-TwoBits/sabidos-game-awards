@@ -78,9 +78,10 @@ export function Combobox<T>({
   }
 
   return (
-    <div className="combobox">
+    <div className="relative">
       <input
         ref={inputRef}
+        className="input"
         type="text"
         role="combobox"
         aria-label={label}
@@ -103,14 +104,19 @@ export function Combobox<T>({
         onKeyDown={handleKeyDown}
       />
       {showList && (
-        <ul className="combobox-list" id={listId} role="listbox" aria-label={label}>
+        <ul
+          className="absolute inset-x-0 top-[calc(100%+0.25rem)] z-10 max-h-88 overflow-y-auto rounded-md border border-velvet-raised bg-velvet p-1 shadow-[0_1rem_2rem_rgb(5_7_30/0.6)]"
+          id={listId}
+          role="listbox"
+          aria-label={label}
+        >
           {options.map((option, index) => (
             <li
               key={optionKey(option)}
               id={`${listId}-${index}`}
               role="option"
               aria-selected={index === activeIndex}
-              className="combobox-option"
+              className="flex cursor-pointer items-center gap-3 rounded-md p-2 aria-selected:bg-velvet-raised"
               // mousedown, not click: it fires before the input's blur closes the list.
               onMouseDown={(event) => {
                 event.preventDefault()
@@ -121,7 +127,7 @@ export function Combobox<T>({
               {renderOption(option)}
             </li>
           ))}
-          {status !== null && <li className="combobox-status">{status}</li>}
+          {status !== null && <li className="px-2 py-3 text-fog">{status}</li>}
         </ul>
       )}
     </div>

@@ -113,10 +113,10 @@ export function CharacterPicker({ label, gameId, value, onChange, password, onPa
 
   if (value !== null) {
     return (
-      <div className="picked picked-character">
-        <Cover imageId={value.mugShotImageId} size="thumb" title={value.name} className="picked-cover" />
-        <div className="picked-text">
-          <span className="picked-name">{value.name}</span>
+      <div className="flex items-center gap-3.5">
+        <Cover imageId={value.mugShotImageId} size="thumb" title={value.name} className="size-12 flex-none rounded-md" />
+        <div className="grid flex-1 leading-snug">
+          <span className="font-semibold">{value.name}</span>
         </div>
         <button
           type="button"
@@ -166,13 +166,13 @@ export function CharacterPicker({ label, gameId, value, onChange, password, onPa
                   imageId={suggestion.character.mugShotImageId}
                   size="thumb"
                   title={suggestion.character.name}
-                  className="option-cover option-cover-square"
+                  className="size-10 flex-none rounded-sm"
                 />
-                <span className="option-name">{suggestion.character.name}</span>
+                <span className="font-semibold">{suggestion.character.name}</span>
               </>
             )
           case "typed":
-            return <span className="option-name option-typed">Usar “{suggestion.name}”</span>
+            return <span className="font-semibold text-brass">Usar “{suggestion.name}”</span>
           default: {
             const unhandled: never = suggestion
             throw new Error(`Unhandled suggestion: ${JSON.stringify(unhandled)}`)

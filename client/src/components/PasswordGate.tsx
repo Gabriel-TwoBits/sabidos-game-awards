@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react"
 import { api, errorMessage } from "../api.ts"
+import { FIELD, FIELD_LABEL, FORM_ERROR } from "../layout.ts"
 import { storePassword } from "../storage.ts"
 
 interface PasswordGateProps {
@@ -28,12 +29,13 @@ export function PasswordGate({ onAccepted }: PasswordGateProps) {
   }
 
   return (
-    <form className="gate" onSubmit={handleSubmit}>
-      <h1 className="gate-title">Senha do grupo</h1>
-      <p className="gate-text">Para criar ou editar uma lista, digite a senha que circulou no grupo.</p>
-      <label className="field">
-        <span className="field-label">Senha</span>
+    <form className="grid gap-5" onSubmit={handleSubmit}>
+      <h1 className="text-[1.953rem] leading-tight font-bold">Senha do grupo</h1>
+      <p className="text-fog">Para criar ou editar uma lista, digite a senha que circulou no grupo.</p>
+      <label className={FIELD}>
+        <span className={FIELD_LABEL}>Senha</span>
         <input
+          className="input"
           type="password"
           autoComplete="current-password"
           autoFocus
@@ -43,7 +45,7 @@ export function PasswordGate({ onAccepted }: PasswordGateProps) {
         />
       </label>
       {error !== null && (
-        <p className="form-error" role="alert">
+        <p className={FORM_ERROR} role="alert">
           {error}
         </p>
       )}

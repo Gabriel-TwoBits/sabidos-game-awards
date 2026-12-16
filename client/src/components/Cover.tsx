@@ -12,7 +12,7 @@ interface CoverProps {
 export function Cover({ imageId, size, title, className = "" }: CoverProps) {
   if (imageId === null) {
     return (
-      <div className={`cover cover-missing ${className}`} role="img" aria-label={title}>
+      <div className={`cover cover-missing text-xs ${className}`} role="img" aria-label={title}>
         <span>{title}</span>
       </div>
     )

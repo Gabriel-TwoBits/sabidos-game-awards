@@ -9,9 +9,9 @@
  */
 
 import type { Ref } from "react"
-import { type AwardListInput, CATEGORIES, type Pick } from "../../../shared/awardList.ts"
+import { type AwardListInput, CATEGORIES } from "../../../shared/awardList.ts"
+import { gameFacts, pickDisplay } from "../picks.ts"
 import { Cover } from "./Cover.tsx"
-import { gameFacts } from "./GamePicker.tsx"
 
 interface AwardCardProps {
   awardList: AwardListInput
@@ -20,35 +20,20 @@ interface AwardCardProps {
 
 const [HEADLINE_CATEGORY, ...GRID_CATEGORIES] = CATEGORIES
 
-interface CellContent {
-  imageId: string | null
-  title: string
-  /** The game a character comes from; null for game categories. */
-  source: string | null
-}
-
-/** Character categories show the character; the game is the caption. */
-function cellContent(pick: Pick): CellContent {
-  if (pick.character === null) {
-    return { imageId: pick.game.coverImageId, title: pick.game.name, source: null }
-  }
-  return {
-    imageId: pick.character.mugShotImageId ?? pick.game.coverImageId,
-    title: pick.character.name,
-    source: pick.game.name,
-  }
-}
-
 export function AwardCard({ awardList, ref }: AwardCardProps) {
   const headline = awardList.picks[HEADLINE_CATEGORY.id]
+  const owner = awardList.ownerName.trim()
 
   return (
     <div className="card-frame" ref={ref}>
       <div className="award-card">
         <header className="card-head">
-          <span className="card-title">Game Awards de {awardList.ownerName}</span>
           <span className="card-year" aria-label={`Ano ${awardList.year}`}>
             {awardList.year}
+          </span>
+          <span className="card-title">
+            <span className="card-title-show">Game Awards</span>
+            <span className="card-title-owner">{owner.length > 0 ? `de ${owner}` : "de alguém"}</span>
           </span>
         </header>
 
@@ -81,13 +66,13 @@ export function AwardCard({ awardList, ref }: AwardCardProps) {
                 </li>
               )
             }
-            const content = cellContent(pick)
+            const display = pickDisplay(pick)
             return (
               <li key={category.id} className="card-cell">
-                <Cover imageId={content.imageId} size="cover_big" title={content.title} className="card-cell-image" />
+                <Cover imageId={display.imageId} size="cover_big" title={display.title} className="card-cell-image" />
                 <span className="card-cell-label">{category.shortLabel}</span>
-                <span className="card-cell-name">{content.title}</span>
-                {content.source !== null && <span className="card-cell-source">{content.source}</span>}
+                <span className="card-cell-name">{display.title}</span>
+                {display.source !== null && <span className="card-cell-source">{display.source}</span>}
               </li>
             )
           })}

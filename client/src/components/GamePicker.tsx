@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { GamePick } from "../../../shared/awardList.ts"
 import { ApiError, api, errorMessage } from "../api.ts"
+import { gameFacts } from "../picks.ts"
 import { Combobox } from "./Combobox.tsx"
 import { Cover } from "./Cover.tsx"
 
@@ -15,18 +16,6 @@ interface GamePickerProps {
   onChange: (game: GamePick | null) => void
   password: string
   onPasswordRejected: () => void
-}
-
-/** Release year and developer, the two facts that tell same-named games apart. */
-export function gameFacts(game: GamePick): string {
-  const facts: string[] = []
-  if (game.releaseYear !== null) {
-    facts.push(String(game.releaseYear))
-  }
-  if (game.developer !== null) {
-    facts.push(game.developer)
-  }
-  return facts.join(", ")
 }
 
 export function GamePicker({ label, value, onChange, password, onPasswordRejected }: GamePickerProps) {
@@ -81,11 +70,11 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
 
   if (value !== null) {
     return (
-      <div className="picked">
-        <Cover imageId={value.coverImageId} size="cover_small" title={value.name} className="picked-cover" />
-        <div className="picked-text">
-          <span className="picked-name">{value.name}</span>
-          <span className="picked-facts">{gameFacts(value)}</span>
+      <div className="flex items-center gap-3.5">
+        <Cover imageId={value.coverImageId} size="cover_small" title={value.name} className="h-[4.25rem] w-12 flex-none rounded-md" />
+        <div className="grid flex-1 leading-snug">
+          <span className="font-semibold">{value.name}</span>
+          <span className="text-sm text-fog">{gameFacts(value)}</span>
         </div>
         <button
           type="button"
@@ -115,11 +104,11 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
       onSelect={(game) => onChange(game)}
       renderOption={(game) => (
         <>
-          <Cover imageId={game.coverImageId} size="cover_small" title={game.name} className="option-cover" />
-          <span className="option-text">
-            <span className="option-name">{game.name}</span>
-            <span className="option-facts">{gameFacts(game)}</span>
-            {game.platforms.length > 0 && <span className="option-platforms">{game.platforms.join(", ")}</span>}
+          <Cover imageId={game.coverImageId} size="cover_small" title={game.name} className="h-14 w-10 flex-none rounded-sm" />
+          <span className="grid leading-snug">
+            <span className="font-semibold">{game.name}</span>
+            <span className="text-[0.8125rem] text-fog">{gameFacts(game)}</span>
+            {game.platforms.length > 0 && <span className="text-[0.8125rem] text-fog">{game.platforms.join(", ")}</span>}
           </span>
         </>
       )}

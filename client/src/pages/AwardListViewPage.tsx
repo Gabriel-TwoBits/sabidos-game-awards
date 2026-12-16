@@ -5,6 +5,7 @@ import { AwardCard } from "../components/AwardCard.tsx"
 import { BackLink } from "../components/BackLink.tsx"
 import { ShareDialog } from "../components/ShareDialog.tsx"
 import { ShareIcon } from "../components/icons.tsx"
+import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
 
@@ -46,12 +47,12 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
   }, [awardListId])
 
   if (load.state === "loading") {
-    return <main className="page page-narrow">Carregando…</main>
+    return <main className={PAGE_NARROW}>Carregando…</main>
   }
   if (load.state === "failed") {
     return (
-      <main className="page page-narrow">
-        <p className="form-error" role="alert">
+      <main className={PAGE_NARROW}>
+        <p className={FORM_ERROR} role="alert">
           {load.message}
         </p>
         <Link to="/">Ver as listas deste ano</Link>
@@ -63,10 +64,12 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
   const canEdit = storedEditKey(awardList.id) !== null
 
   return (
-    <main className="page page-card">
-      <BackLink to={`/${awardList.year}`}>Voltar para {awardList.year}</BackLink>
+    <main className="mx-auto grid max-w-5xl justify-items-center gap-8 px-5 pt-8 pb-16">
+      <div className="justify-self-start">
+        <BackLink to={`/${awardList.year}`}>Voltar para {awardList.year}</BackLink>
+      </div>
       <AwardCard awardList={awardList} ref={cardRef} />
-      <div className="actions">
+      <div className="flex flex-wrap justify-center gap-3">
         <button type="button" className="button-primary" onClick={() => setSharing(true)}>
           <ShareIcon />
           Compartilhar
