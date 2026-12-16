@@ -5,7 +5,7 @@
  */
 
 import type { CharacterOption, GamePick } from "../shared/awardList.ts"
-import { IMAGE_ID_PATTERN } from "../shared/awardList.ts"
+import { IMAGE_ID_PATTERN, ISO_DATE_LENGTH, MAX_SUMMARY_LENGTH } from "../shared/awardList.ts"
 import { HTTP_STATUS } from "../shared/http.ts"
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token"
@@ -74,11 +74,32 @@ function sanitizeSearch(query: string): string {
   return query.replace(/["\\]/g, " ").trim().slice(0, MAX_QUERY_LENGTH)
 }
 
-function releaseYearOf(unixSeconds: unknown): number | null {
+/** IGDB release dates are midnight UTC, so the UTC date is the release day. */
+function releaseDateOf(unixSeconds: unknown): string | null {
   if (typeof unixSeconds !== "number") {
     return null
   }
-  return new Date(unixSeconds * MS_PER_SECOND).getUTCFullYear()
+  return new Date(unixSeconds * MS_PER_SECOND).toISOString().slice(0, ISO_DATE_LENGTH)
+}
+
+function genresOf(genres: unknown): string[] {
+  return asArray(genres)
+    .map((genre) => (isRecord(genre) && typeof genre.name === "string" ? genre.name : null))
+    .filter(isPresent)
+}
+
+function summaryOf(summary: unknown): string | null {
+  if (typeof summary !== "string" || summary.trim().length === 0) {
+    return null
+  }
+  return summary.trim().slice(0, MAX_SUMMARY_LENGTH)
+}
+
+function ratingOf(rating: unknown): number | null {
+  if (typeof rating !== "number") {
+    return null
+  }
+  return Math.round(rating)
 }
 
 function developerOf(involvedCompanies: unknown): string | null {
@@ -112,7 +133,7 @@ function platformsOf(platforms: unknown): string[] {
   return asArray(platforms).map(platformLabel).filter(isPresent)
 }
 
-function toGamePick(raw: unknown): GamePick | null {
+export function toGamePick(raw: unknown): GamePick | null {
   if (!isRecord(raw) || typeof raw.id !== "number" || typeof raw.name !== "string") {
     return null
   }
@@ -120,9 +141,12 @@ function toGamePick(raw: unknown): GamePick | null {
     igdbId: raw.id,
     name: raw.name,
     coverImageId: imageIdOf(raw.cover),
-    releaseYear: releaseYearOf(raw.first_release_date),
+    releaseDate: releaseDateOf(raw.first_release_date),
     developer: developerOf(raw.involved_companies),
     platforms: platformsOf(raw.platforms),
+    genres: genresOf(raw.genres),
+    summary: summaryOf(raw.summary),
+    rating: ratingOf(raw.total_rating),
   }
 }
 
@@ -241,7 +265,8 @@ export function createIgdbClient(credentials: Credentials) {
         "games",
         `search "${search}";
          fields name, first_release_date, cover.image_id, platforms.abbreviation, platforms.name,
-                involved_companies.developer, involved_companies.company.name;
+                involved_companies.developer, involved_companies.company.name,
+                genres.name, summary, total_rating;
          where version_parent = null & game_type != (${EXCLUDED_GAME_TYPES.join(",")});
          limit ${GAME_RESULTS_LIMIT};`,
       )

@@ -1,10 +1,20 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import type { GamePick } from "../shared/awardList.ts"
-import { rankByName } from "./igdb.ts"
+import { rankByName, toGamePick } from "./igdb.ts"
 
 function game(igdbId: number, name: string): GamePick {
-  return { igdbId, name, coverImageId: null, releaseYear: null, developer: null, platforms: [] }
+  return {
+    igdbId,
+    name,
+    coverImageId: null,
+    releaseDate: null,
+    developer: null,
+    platforms: [],
+    genres: [],
+    summary: null,
+    rating: null,
+  }
 }
 
 describe("rankByName", () => {
@@ -30,5 +40,30 @@ describe("rankByName", () => {
       ranked.map((entry) => entry.igdbId),
       [2, 1, 3],
     )
+  })
+})
+
+describe("toGamePick", () => {
+  it("keeps the release day, genres, summary and a rounded score", () => {
+    const pick = toGamePick({
+      id: 119133,
+      name: "Elden Ring",
+      first_release_date: 1645747200,
+      genres: [{ id: 12, name: "Role-playing (RPG)" }, { id: 31 }],
+      summary: "  An action RPG.  ",
+      total_rating: 95.169,
+    })
+    assert.equal(pick?.releaseDate, "2022-02-25")
+    assert.deepEqual(pick?.genres, ["Role-playing (RPG)"])
+    assert.equal(pick?.summary, "An action RPG.")
+    assert.equal(pick?.rating, 95)
+  })
+
+  it("leaves missing details empty", () => {
+    const pick = toGamePick({ id: 1, name: "Unreleased" })
+    assert.equal(pick?.releaseDate, null)
+    assert.deepEqual(pick?.genres, [])
+    assert.equal(pick?.summary, null)
+    assert.equal(pick?.rating, null)
   })
 })

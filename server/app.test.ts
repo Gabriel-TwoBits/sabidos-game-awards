@@ -13,9 +13,12 @@ const SAMPLE_GAME: GamePick = {
   igdbId: 119133,
   name: "Elden Ring",
   coverImageId: "co4jni",
-  releaseYear: 2022,
+  releaseDate: "2022-02-25",
   developer: "FromSoftware",
   platforms: ["PC", "PS5"],
+  genres: ["Role-playing (RPG)", "Adventure"],
+  summary: "An action RPG set in the Lands Between.",
+  rating: 95,
 }
 
 const fakeIgdb: IgdbClient = {
@@ -135,6 +138,28 @@ describe("award lists", () => {
     const response = await setup().request(
       "/api/lists",
       jsonRequest("POST", awardList, { "X-Group-Password": PASSWORD }),
+    )
+    assert.equal(response.status, HTTP_STATUS.badRequest)
+  })
+
+  it("rejects a release date that is not a calendar day", async () => {
+    const game = { ...SAMPLE_GAME, releaseDate: "2022-02-31" }
+    const response = await setup().request(
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ picks: { goty: { game, character: null } } }), {
+        "X-Group-Password": PASSWORD,
+      }),
+    )
+    assert.equal(response.status, HTTP_STATUS.badRequest)
+  })
+
+  it("rejects a score above the scale", async () => {
+    const game = { ...SAMPLE_GAME, rating: 101 }
+    const response = await setup().request(
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ picks: { goty: { game, character: null } } }), {
+        "X-Group-Password": PASSWORD,
+      }),
     )
     assert.equal(response.status, HTTP_STATUS.badRequest)
   })

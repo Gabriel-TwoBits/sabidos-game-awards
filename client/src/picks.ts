@@ -19,11 +19,20 @@ export function pickDisplay(pick: Pick): PickDisplay {
   }
 }
 
+/** Parsed as UTC: the stored date is a calendar day, not an instant in the reader's zone. */
+export function releaseDay(game: GamePick): Date | null {
+  if (game.releaseDate === null) {
+    return null
+  }
+  return new Date(`${game.releaseDate}T00:00:00Z`)
+}
+
 /** Release year and developer, the two facts that tell same-named games apart. */
 export function gameFacts(game: GamePick): string {
   const facts: string[] = []
-  if (game.releaseYear !== null) {
-    facts.push(String(game.releaseYear))
+  const released = releaseDay(game)
+  if (released !== null) {
+    facts.push(String(released.getUTCFullYear()))
   }
   if (game.developer !== null) {
     facts.push(game.developer)

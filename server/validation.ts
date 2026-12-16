@@ -11,9 +11,12 @@ import {
   FIRST_AWARD_YEAR,
   type GamePick,
   IMAGE_ID_PATTERN,
+  ISO_DATE_LENGTH,
   MAX_OWNER_NAME_LENGTH,
+  MAX_SUMMARY_LENGTH,
   type Pick,
   type Picks,
+  RATING_MAX,
   currentYear,
 } from "../shared/awardList.ts"
 
@@ -22,6 +25,11 @@ const MAX_CHARACTER_NAME_LENGTH = 80
 const MAX_DEVELOPER_LENGTH = 200
 const MAX_PLATFORM_LENGTH = 40
 const MAX_PLATFORMS = 30
+const MAX_GENRE_LENGTH = 60
+/** IGDB has fewer genres than this in total. */
+const MAX_GENRES = 30
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -47,6 +55,35 @@ function boundedString(value: unknown, maxLength: number): string | null {
     return null
   }
   return trimmed
+}
+
+/** Each entry a bounded string, at most maxItems of them; null when any of that fails. */
+function boundedStrings(value: unknown, maxItems: number, maxLength: number): string[] | null {
+  if (!Array.isArray(value) || value.length > maxItems) {
+    return null
+  }
+  const strings: string[] = []
+  for (const raw of value) {
+    const entry = boundedString(raw, maxLength)
+    if (entry === null) {
+      return null
+    }
+    strings.push(entry)
+  }
+  return strings
+}
+
+/** A real calendar day as YYYY-MM-DD; Date would roll "2022-02-31" over to March. */
+function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !ISO_DATE_PATTERN.test(value)) {
+    return false
+  }
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, ISO_DATE_LENGTH) === value
+}
+
+function isRating(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= RATING_MAX
 }
 
 function nullableImageId(value: unknown): ParseResult<string | null> {
@@ -90,9 +127,9 @@ function parseGame(value: unknown): ParseResult<GamePick> {
     return fail("game.coverImageId is invalid")
   }
 
-  const releaseYear = value.releaseYear
-  if (releaseYear !== null && !isPositiveInteger(releaseYear)) {
-    return fail("game.releaseYear must be a positive integer or null")
+  const releaseDate = value.releaseDate
+  if (releaseDate !== null && !isIsoDate(releaseDate)) {
+    return fail("game.releaseDate must be a YYYY-MM-DD date or null")
   }
 
   let developer: string | null = null
@@ -103,21 +140,42 @@ function parseGame(value: unknown): ParseResult<GamePick> {
     }
   }
 
-  if (!Array.isArray(value.platforms) || value.platforms.length > MAX_PLATFORMS) {
-    return fail("game.platforms must be a short array")
+  const platforms = boundedStrings(value.platforms, MAX_PLATFORMS, MAX_PLATFORM_LENGTH)
+  if (platforms === null) {
+    return fail("game.platforms must be a short array of short strings")
   }
-  const platforms: string[] = []
-  for (const raw of value.platforms) {
-    const platform = boundedString(raw, MAX_PLATFORM_LENGTH)
-    if (platform === null) {
-      return fail("game.platforms holds an invalid entry")
+
+  const genres = boundedStrings(value.genres, MAX_GENRES, MAX_GENRE_LENGTH)
+  if (genres === null) {
+    return fail("game.genres must be a short array of short strings")
+  }
+
+  let summary: string | null = null
+  if (value.summary !== null) {
+    summary = boundedString(value.summary, MAX_SUMMARY_LENGTH)
+    if (summary === null) {
+      return fail(`game.summary must be a string of at most ${MAX_SUMMARY_LENGTH} characters or null`)
     }
-    platforms.push(platform)
+  }
+
+  const rating = value.rating
+  if (rating !== null && !isRating(rating)) {
+    return fail(`game.rating must be an integer from 0 to ${RATING_MAX} or null`)
   }
 
   return {
     ok: true,
-    value: { igdbId: value.igdbId, name, coverImageId: cover.value, releaseYear, developer, platforms },
+    value: {
+      igdbId: value.igdbId,
+      name,
+      coverImageId: cover.value,
+      releaseDate,
+      developer,
+      platforms,
+      genres,
+      summary,
+      rating,
+    },
   }
 }
 
