@@ -20,22 +20,26 @@ REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$REPO_ROOT"
 
 # Excluded paths are also protected from --delete, which keeps the server's .env.
+# Any .env variant stays local; only the example travels.
 rsync -a --delete \
       --exclude='.git/' \
       --exclude='node_modules/' \
       --exclude='dist/' \
       --exclude='data/' \
-      --exclude='.env' \
+      --include='.env.example' \
+      --exclude='.env*' \
       ./ "$REMOTE:$REMOTE_DIR/"
 
 ssh "$REMOTE" "test -f $REMOTE_DIR/.env" || {
     echo "Missing $REMOTE_DIR/.env on $REMOTE: create it from .env.example first." >&2
     exit 1
 }
+# The secrets file is readable by its owner only.
+ssh "$REMOTE" "chmod 600 $REMOTE_DIR/.env"
 
 ssh "$REMOTE" "set -e
     cd $REMOTE_DIR
-    podman build -t localhost/$SERVICE:latest .
+    podman build --pull=newer -t localhost/$SERVICE:latest .
     mkdir -p ~/.config/containers/systemd
     cp deploy/$SERVICE.container ~/.config/containers/systemd/
     systemctl --user daemon-reload

@@ -51,7 +51,8 @@ Quadlet unit (`deploy/game-awards.container`), with the database in the
 One-time setup on the server:
 
 1. Create `~/personal-projects/game-awards/.env` holding only
-   `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` and `GROUP_PASSWORD`.
+   `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` and `GROUP_PASSWORD`, readable by
+   its owner only (`chmod 600`; each deploy enforces it too).
 2. Expose it through Tailscale Funnel on its own HTTPS port, leaving `:443` to
    what already uses it:
 

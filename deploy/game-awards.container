@@ -13,13 +13,24 @@ PublishPort=127.0.0.1:8788:8788
 Volume=game-awards-data:/data
 # Holds the secrets only (IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, GROUP_PASSWORD).
 EnvironmentFile=%h/personal-projects/game-awards/.env
-# Set after the file so a DATA_DIR or PORT copied into it cannot move the
-# database out of the volume or the port away from the published one.
+# Set after the file so a DATA_DIR, PORT or NODE_ENV copied into it cannot move
+# the database out of the volume, the port away from the published one, or
+# switch off serving the UI.
 Environment=DATA_DIR=/data
 Environment=PORT=8788
+Environment=NODE_ENV=production
+# Only the /data volume is writable; the process gains no privileges and keeps
+# no capabilities. A runaway request cannot take the host's memory or PIDs.
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=ALL
+PidsLimit=256
+PodmanArgs=--memory=512m
 
 [Service]
 Restart=always
+# Spaced out so a crash loop does not hit systemd's start limit and stay down.
+RestartSec=5
 
 [Install]
 WantedBy=default.target
