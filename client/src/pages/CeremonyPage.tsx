@@ -1,14 +1,16 @@
 /**
  * A friend's list presented as an award show: the curtains open, and each
- * category's envelope is opened by hand, saving Jogo do Ano for last.
+ * category's envelope is opened by hand, saving Game of the Year for last.
  * Meant to be put on screen in a call or a stream.
  */
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useState } from "react"
-import { type AwardList, CATEGORIES, type Category, type Pick, imageUrl } from "../../../shared/awardList.ts"
+import { type AwardList, CATEGORIES, type Pick, imageUrl } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
 import { BackLink } from "../components/BackLink.tsx"
 import { Cover } from "../components/Cover.tsx"
+import { useI18n } from "../i18n.tsx"
+import type { Messages } from "../messages.ts"
 import { gameFacts, pickDisplay } from "../picks.ts"
 import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
 import { Link } from "../router.tsx"
@@ -23,7 +25,7 @@ const CONFETTI_MAX_DELAY_MS = 600
 const FULL_TURN_DEGREES = 360
 
 interface Step {
-  category: Category
+  category: (typeof CATEGORIES)[number]
   pick: Pick
 }
 
@@ -32,9 +34,9 @@ type Phase =
   | { name: "envelope"; step: number; revealed: boolean }
   | { name: "finale" }
 
-type Load = { state: "loading" } | { state: "ready"; awardList: AwardList } | { state: "failed"; message: string }
+type Load = { state: "loading" } | { state: "ready"; awardList: AwardList } | { state: "failed"; error: unknown }
 
-/** Every category with a winner, Jogo do Ano last, as the show's grand finale. */
+/** Every category with a winner, Game of the Year last, as the show's grand finale. */
 function ceremonySteps(awardList: AwardList): Step[] {
   const steps: Step[] = []
   for (const category of [...OTHER_CATEGORIES, HEADLINE_CATEGORY]) {
@@ -99,6 +101,7 @@ function Reveal({ step, isFinale }: { step: Step; isFinale: boolean }) {
 export function CeremonyPage({ awardListId }: { awardListId: string }) {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   const [phase, setPhase] = useState<Phase>({ name: "curtain" })
+  const { t } = useI18n()
 
   useEffect(() => {
     let cancelled = false
@@ -112,7 +115,7 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setLoad({ state: "failed", message: errorMessage(error) })
+          setLoad({ state: "failed", error })
         }
       })
     return () => {
@@ -158,15 +161,15 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
   }, [advance])
 
   if (load.state === "loading") {
-    return <main className={CEREMONY_MAIN}>Carregando a cerimônia…</main>
+    return <main className={CEREMONY_MAIN}>{t.ceremony.loading}</main>
   }
   if (load.state === "failed") {
     return (
       <main className={PAGE_NARROW}>
         <p className={FORM_ERROR} role="alert">
-          {load.message}
+          {errorMessage(load.error, t.errors)}
         </p>
-        <Link to="/">Ver as listas deste ano</Link>
+        <Link to="/">{t.common.seeThisYear}</Link>
       </main>
     )
   }
@@ -185,18 +188,18 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
       {headlineRevealed && <Confetti />}
 
       <div className="absolute top-5 left-5 z-[7] [&_a]:mb-0 [&_a]:bg-stage/70">
-        <BackLink to={`/lista/${awardList.id}`}>Sair da cerimônia</BackLink>
+        <BackLink to={`/lista/${awardList.id}`}>{t.ceremony.exit}</BackLink>
       </div>
 
       <div className="relative z-[6] grid max-w-3xl justify-items-center gap-5" aria-live="polite">
         {phase.name === "curtain" && (
           <div className="grid justify-items-center gap-5">
-            <p className="font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-none text-bulb italic">Game Awards {awardList.year}</p>
-            <h1 className="text-[clamp(2.5rem,8vw,5rem)] leading-none font-extrabold [font-stretch:85%]">de {awardList.ownerName}</h1>
+            <p className="font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-none text-bulb italic">{t.common.showTitle(awardList.year)}</p>
+            <h1 className="text-[clamp(2.5rem,8vw,5rem)] leading-none font-extrabold [font-stretch:85%]">{t.common.ownedBy(awardList.ownerName)}</h1>
             <button type="button" className="button-primary button-large" onClick={advance} autoFocus>
-              Abrir as cortinas
+              {t.ceremony.openCurtains}
             </button>
-            <p className="text-sm text-paper/70">A seta para a direita também avança.</p>
+            <p className="text-sm text-paper/70">{t.ceremony.keyHint}</p>
           </div>
         )}
 
@@ -213,14 +216,14 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
 
         {phase.name === "finale" && (
           <div className="grid justify-items-center gap-5">
-            <p className="font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-none text-bulb italic">Fim da noite</p>
-            <h1 className="text-[clamp(2.5rem,8vw,5rem)] leading-none font-extrabold [font-stretch:85%]">Obrigado, {awardList.ownerName}</h1>
+            <p className="font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-none text-bulb italic">{t.ceremony.endTitle}</p>
+            <h1 className="text-[clamp(2.5rem,8vw,5rem)] leading-none font-extrabold [font-stretch:85%]">{t.ceremony.thanks(awardList.ownerName)}</h1>
             <div className="flex flex-wrap justify-center gap-3">
               <Link className="button-primary button-large" to={`/lista/${awardList.id}`}>
-                Ver o card
+                {t.ceremony.seeList}
               </Link>
               <button type="button" className="button-quiet" onClick={() => setPhase({ name: "curtain" })}>
-                Assistir de novo
+                {t.ceremony.again}
               </button>
             </div>
           </div>
@@ -239,46 +242,47 @@ interface CeremonyStepProps {
   onAdvance: () => void
 }
 
-function nextLabel(isLast: boolean, nextIsHeadline: boolean): string {
+function nextLabel(isLast: boolean, nextIsHeadline: boolean, t: Messages): string {
   if (isLast) {
-    return "Encerrar a cerimônia"
+    return t.ceremony.finish
   }
   if (nextIsHeadline) {
-    return "Para o Jogo do Ano"
+    return t.ceremony.toHeadline
   }
-  return "Próxima categoria"
+  return t.ceremony.next
 }
 
 function CeremonyStep({ step, position, total, revealed, isLast, onAdvance }: CeremonyStepProps) {
+  const { t } = useI18n()
   if (step === undefined) {
     throw new Error(`Ceremony step ${position} of ${total} does not exist`)
   }
   const isHeadline = step.category.id === HEADLINE_CATEGORY.id
-  // Jogo do Ano is always last, so the step before the last one leads into it.
+  // Game of the Year is always last, so the step before the last one leads into it.
   const nextIsHeadline = !isLast && position === total - 1
 
   return (
     <div className="ceremony-step grid justify-items-center gap-5" key={`${step.category.id}-${revealed}`}>
       <p className="text-fog tabular-nums">
-        {position} de {total}
+        {t.ceremony.step(position, total)}
       </p>
       <h2 className={`font-serif text-[clamp(2.5rem,7vw,5rem)] leading-none italic ${isHeadline ? "ceremony-headline text-brass" : ""}`}>
-        {step.category.label}
+        {t.categories[step.category.id].label}
       </h2>
       {revealed ? (
         <>
           <Reveal step={step} isFinale={isHeadline} />
           <button type="button" className="button-primary button-large" onClick={onAdvance} autoFocus>
-            {nextLabel(isLast, nextIsHeadline)}
+            {nextLabel(isLast, nextIsHeadline, t)}
           </button>
         </>
       ) : (
         <>
-          <p className="font-serif text-2xl text-fog italic">E o vencedor é…</p>
+          <p className="font-serif text-2xl text-fog italic">{t.ceremony.announce}</p>
           <button type="button" className="envelope" onClick={onAdvance} autoFocus>
             <span className="envelope-flap" aria-hidden="true" />
             <span className="envelope-seal" aria-hidden="true" />
-            <span className="relative">Abrir envelope</span>
+            <span className="relative">{t.ceremony.openEnvelope}</span>
           </button>
         </>
       )}

@@ -4,6 +4,7 @@ import "./styles.css"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App } from "./App.tsx"
+import { I18nProvider } from "./i18n.tsx"
 
 const root = document.getElementById("root")
 if (root === null) {
@@ -12,6 +13,8 @@ if (root === null) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <I18nProvider>
+      <App />
+    </I18nProvider>
   </StrictMode>,
 )

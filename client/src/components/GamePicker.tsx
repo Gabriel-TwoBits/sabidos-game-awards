@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import type { GamePick } from "../../../shared/awardList.ts"
 import { ApiError, api, errorMessage } from "../api.ts"
+import { useI18n } from "../i18n.tsx"
+import type { Messages } from "../messages.ts"
 import { gameFacts } from "../picks.ts"
 import { Combobox } from "./Combobox.tsx"
 import { Cover } from "./Cover.tsx"
@@ -9,6 +11,26 @@ import { Cover } from "./Cover.tsx"
 const SEARCH_DEBOUNCE_MS = 250
 /** IGDB's fuzzy search returns noise for a single character. */
 const MIN_QUERY_LENGTH = 2
+
+type SearchStatus = { state: "searching" } | { state: "empty"; query: string } | { state: "failed"; error: unknown }
+
+function statusText(status: SearchStatus | null, t: Messages): string | null {
+  if (status === null) {
+    return null
+  }
+  switch (status.state) {
+    case "searching":
+      return t.form.searching
+    case "empty":
+      return t.form.noGames(status.query)
+    case "failed":
+      return errorMessage(status.error, t.errors)
+    default: {
+      const unhandled: never = status
+      throw new Error(`Unhandled search status: ${JSON.stringify(unhandled)}`)
+    }
+  }
+}
 
 interface GamePickerProps {
   label: string
@@ -21,7 +43,8 @@ interface GamePickerProps {
 export function GamePicker({ label, value, onChange, password, onPasswordRejected }: GamePickerProps) {
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<GamePick[]>([])
-  const [status, setStatus] = useState<string | null>(null)
+  const [status, setStatus] = useState<SearchStatus | null>(null)
+  const { t } = useI18n()
   const [focusSearch, setFocusSearch] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -34,13 +57,13 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
     }
 
     const controller = new AbortController()
-    setStatus("Buscando…")
+    setStatus({ state: "searching" })
     const timer = window.setTimeout(() => {
       api
         .searchGames(trimmed, password, controller.signal)
         .then((games) => {
           setResults(games)
-          setStatus(games.length === 0 ? `Nenhum jogo encontrado para “${trimmed}”.` : null)
+          setStatus(games.length === 0 ? { state: "empty", query: trimmed } : null)
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) {
@@ -51,7 +74,7 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
             return
           }
           setResults([])
-          setStatus(errorMessage(error))
+          setStatus({ state: "failed", error })
         })
     }, SEARCH_DEBOUNCE_MS)
 
@@ -85,7 +108,7 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
             setFocusSearch(true)
           }}
         >
-          Trocar
+          {t.common.change}
         </button>
       </div>
     )
@@ -94,12 +117,12 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
   return (
     <Combobox
       label={label}
-      placeholder="Digite o nome do jogo"
+      placeholder={t.form.gamePlaceholder}
       query={query}
       onQueryChange={setQuery}
       options={results}
       optionKey={(game) => String(game.igdbId)}
-      status={status}
+      status={statusText(status, t)}
       inputRef={inputRef}
       onSelect={(game) => onChange(game)}
       renderOption={(game) => (

@@ -5,11 +5,12 @@ import { AwardCard } from "../components/AwardCard.tsx"
 import { BackLink } from "../components/BackLink.tsx"
 import { ShareDialog } from "../components/ShareDialog.tsx"
 import { PlayIcon, ShareIcon } from "../components/icons.tsx"
+import { useI18n } from "../i18n.tsx"
 import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
 
-type Load = { state: "loading" } | { state: "ready"; awardList: AwardList } | { state: "failed"; message: string }
+type Load = { state: "loading" } | { state: "ready"; awardList: AwardList } | { state: "failed"; error: unknown }
 
 /** "Gabriel Souza" -> "gabriel-souza", for the downloaded file's name. */
 function slugify(text: string): string {
@@ -25,6 +26,7 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   const [sharing, setSharing] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
+  const { t } = useI18n()
 
   useEffect(() => {
     let cancelled = false
@@ -38,7 +40,7 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setLoad({ state: "failed", message: errorMessage(error) })
+          setLoad({ state: "failed", error })
         }
       })
     return () => {
@@ -47,15 +49,15 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
   }, [awardListId])
 
   if (load.state === "loading") {
-    return <main className={PAGE_NARROW}>Carregando…</main>
+    return <main className={PAGE_NARROW}>{t.common.loading}</main>
   }
   if (load.state === "failed") {
     return (
       <main className={PAGE_NARROW}>
         <p className={FORM_ERROR} role="alert">
-          {load.message}
+          {errorMessage(load.error, t.errors)}
         </p>
-        <Link to="/">Ver as listas deste ano</Link>
+        <Link to="/">{t.common.seeThisYear}</Link>
       </main>
     )
   }
@@ -66,21 +68,21 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
   return (
     <main className="mx-auto grid max-w-5xl justify-items-center gap-8 px-5 pt-8 pb-16">
       <div className="justify-self-start">
-        <BackLink to={`/${awardList.year}`}>Voltar para {awardList.year}</BackLink>
+        <BackLink to={`/${awardList.year}`}>{t.common.backToYear(awardList.year)}</BackLink>
       </div>
       <AwardCard awardList={awardList} ref={cardRef} />
       <div className="flex flex-wrap justify-center gap-3">
         <button type="button" className="button-primary" onClick={() => setSharing(true)}>
           <ShareIcon />
-          Compartilhar
+          {t.list.share}
         </button>
         <Link className="button-quiet" to={`/lista/${awardList.id}/cerimonia`}>
           <PlayIcon />
-          Assistir à cerimônia
+          {t.list.watch}
         </Link>
         {canEdit && (
           <Link className="button-quiet" to={`/lista/${awardList.id}/editar`}>
-            Editar lista
+            {t.list.edit}
           </Link>
         )}
       </div>

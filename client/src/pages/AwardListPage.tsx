@@ -18,6 +18,8 @@ import { CharacterPicker } from "../components/CharacterPicker.tsx"
 import { GamePicker } from "../components/GamePicker.tsx"
 import { PasswordGate } from "../components/PasswordGate.tsx"
 import { BackLink } from "../components/BackLink.tsx"
+import { useI18n } from "../i18n.tsx"
+import type { Messages } from "../messages.ts"
 import { FIELD, FIELD_LABEL, FORM_ERROR, PAGE_NARROW, PAGE_TITLE } from "../layout.ts"
 import { Link, navigate } from "../router.tsx"
 import { storeEditKey, storePassword, storedEditKey, storedPassword } from "../storage.ts"
@@ -42,7 +44,14 @@ type Load =
   | { state: "loading" }
   | { state: "ready"; form: FormState; editKey: string | null }
   | { state: "missing-key"; awardListId: string }
-  | { state: "failed"; message: string }
+  | { state: "failed"; error: unknown }
+
+/** Why the form cannot be saved, kept as data so it reads in whatever language is on. */
+type Problem =
+  | { kind: "need-name" }
+  | { kind: "need-pick" }
+  | { kind: "missing-character"; categories: CategoryId[] }
+  | { kind: "save-failed"; error: unknown }
 
 function yearsOffered(): number[] {
   const years: number[] = []
@@ -53,11 +62,11 @@ function yearsOffered(): number[] {
 }
 
 /** Categories whose game is chosen but whose character is still missing. */
-function incompleteCharacters(drafts: Drafts): string[] {
+function incompleteCharacters(drafts: Drafts): CategoryId[] {
   return CATEGORIES.filter((category) => {
     const draft = drafts[category.id]
     return category.kind === "character" && draft !== undefined && draft.character === null
-  }).map((category) => category.label)
+  }).map((category) => category.id)
 }
 
 function toInput(form: FormState): AwardListInput {
@@ -73,25 +82,43 @@ function toInput(form: FormState): AwardListInput {
 }
 
 /** Why the form cannot be saved yet, or null when it can. */
-function formProblem(form: FormState): string | null {
+function formProblem(form: FormState): Problem | null {
   if (form.ownerName.trim().length === 0) {
-    return "Escreva seu nome para a lista ter dono."
+    return { kind: "need-name" }
   }
   if (Object.keys(form.drafts).length === 0) {
-    return "Escolha um jogo em pelo menos uma categoria."
+    return { kind: "need-pick" }
   }
   const incomplete = incompleteCharacters(form.drafts)
   if (incomplete.length > 0) {
-    return `Falta escolher o personagem em ${incomplete.join(" e ")}.`
+    return { kind: "missing-character", categories: incomplete }
   }
   return null
+}
+
+function problemText(problem: Problem, t: Messages, formatList: (items: string[]) => string): string {
+  switch (problem.kind) {
+    case "need-name":
+      return t.form.needName
+    case "need-pick":
+      return t.form.needPick
+    case "missing-character":
+      return t.form.missingCharacter(formatList(problem.categories.map((id) => t.categories[id].label)))
+    case "save-failed":
+      return errorMessage(problem.error, t.errors)
+    default: {
+      const unhandled: never = problem
+      throw new Error(`Unhandled form problem: ${JSON.stringify(unhandled)}`)
+    }
+  }
 }
 
 export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
   const [password, setPassword] = useState<string | null>(storedPassword)
   const [load, setLoad] = useState<Load>({ state: "loading" })
   const [saving, setSaving] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<Problem | null>(null)
+  const { t, formatList } = useI18n()
   const [created, setCreated] = useState<{ awardList: AwardList; editKey: string } | null>(null)
 
   const forgetPassword = useCallback(() => {
@@ -125,7 +152,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setLoad({ state: "failed", message: errorMessage(error) })
+          setLoad({ state: "failed", error })
         }
       })
     return () => {
@@ -147,22 +174,22 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
 
   switch (load.state) {
     case "loading":
-      return <main className={PAGE_NARROW}>Carregando a lista…</main>
+      return <main className={PAGE_NARROW}>{t.form.loadingList}</main>
     case "failed":
       return (
         <main className={PAGE_NARROW}>
           <p className={FORM_ERROR} role="alert">
-            {load.message}
+            {errorMessage(load.error, t.errors)}
           </p>
         </main>
       )
     case "missing-key":
       return (
         <main className={PAGE_NARROW}>
-          <h1 className={PAGE_TITLE}>Precisa da chave</h1>
-          <p>Este navegador não tem a chave de edição dessa lista.</p>
+          <h1 className={PAGE_TITLE}>{t.form.needKeyTitle}</h1>
+          <p>{t.form.needKeyBody}</p>
           <Link className="button-primary" to="/editar">
-            Digitar minha chave
+            {t.form.typeKey}
           </Link>
         </main>
       )
@@ -213,7 +240,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
       storeEditKey(result.awardList.id, result.editKey)
       setCreated(result)
     } catch (error) {
-      setProblem(errorMessage(error))
+      setProblem({ kind: "save-failed", error })
     } finally {
       setSaving(false)
     }
@@ -221,14 +248,14 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
 
   return (
     <main className="mx-auto max-w-[76rem] px-5 pt-8 pb-16">
-      <BackLink to={`/${form.year}`}>Voltar para {form.year}</BackLink>
-      <h1 className={`${PAGE_TITLE} mb-8`}>{mode.kind === "new" ? "Monte sua lista" : "Editar sua lista"}</h1>
+      <BackLink to={`/${form.year}`}>{t.common.backToYear(form.year)}</BackLink>
+      <h1 className={`${PAGE_TITLE} mb-8`}>{mode.kind === "new" ? t.form.titleNew : t.form.titleEdit}</h1>
 
       <div className="grid items-start gap-16 lg:grid-cols-[1fr_22rem]">
         <form className="grid gap-8" onSubmit={handleSubmit} noValidate>
           <div className="grid max-w-lg grid-cols-[1fr_6.5rem] gap-4 sm:grid-cols-[1fr_8rem]">
             <label className={FIELD}>
-              <span className={FIELD_LABEL}>Seu nome</span>
+              <span className={FIELD_LABEL}>{t.form.yourName}</span>
               <input
                 className="input"
                 type="text"
@@ -239,7 +266,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
               />
             </label>
             <label className={FIELD}>
-              <span className={FIELD_LABEL}>Ano</span>
+              <span className={FIELD_LABEL}>{t.form.year}</span>
               <select className="input" value={form.year} onChange={(event) => updateForm({ year: Number(event.target.value) })}>
                 {yearsOffered().map((year) => (
                   <option key={year} value={year}>
@@ -253,17 +280,18 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
           <ol>
             {CATEGORIES.map((category) => {
               const draft = form.drafts[category.id] ?? null
+              const { label } = t.categories[category.id]
               return (
                 <li
                   key={category.id}
                   className="group grid gap-3 border-t border-velvet py-6 md:grid-cols-[15rem_1fr] md:gap-x-8"
                 >
                   <h2 className="font-serif text-[1.75rem] leading-tight italic group-first:text-brass md:pt-0.5">
-                    {category.label}
+                    {label}
                   </h2>
                   <div className="grid gap-3">
                     <GamePicker
-                      label={`${category.label}: jogo`}
+                      label={t.form.gameField(label)}
                       value={draft?.game ?? null}
                       password={activePassword}
                       onPasswordRejected={forgetPassword}
@@ -271,7 +299,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
                     />
                     {category.kind === "character" && draft !== null && (
                       <CharacterPicker
-                        label={`${category.label}: personagem`}
+                        label={t.form.characterField(label)}
                         gameId={draft.game.igdbId}
                         value={draft.character}
                         password={activePassword}
@@ -289,23 +317,21 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
           <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-4 border-t border-velvet-raised bg-stage px-4 py-4">
             <span className="mr-auto inline-flex items-center gap-3 text-fog tabular-nums">
               <BulbMeter lit={pickedCount} total={CATEGORIES.length} />
-              <span>
-                {pickedCount} de {CATEGORIES.length}
-              </span>
+              <span>{t.form.progress(pickedCount, CATEGORIES.length)}</span>
             </span>
             {problem !== null && (
               <p className={FORM_ERROR} role="alert">
-                {problem}
+                {problemText(problem, t, formatList)}
               </p>
             )}
             <button type="submit" className="button-primary" disabled={saving}>
-              {saving ? "Salvando…" : "Salvar lista"}
+              {saving ? t.form.saving : t.form.save}
             </button>
           </div>
         </form>
 
-        <aside className="sticky top-6 hidden justify-items-center gap-3 lg:grid" aria-label="Prévia do card">
-          <p className="font-serif text-xl text-fog italic">O card vai ficando assim</p>
+        <aside className="sticky top-6 hidden justify-items-center gap-3 lg:grid" aria-label={t.form.previewLabel}>
+          <p className="font-serif text-xl text-fog italic">{t.form.previewCaption}</p>
           <AwardCard awardList={toInput(form)} />
         </aside>
       </div>
@@ -318,6 +344,7 @@ const COPIED_FEEDBACK_MS = 2000
 /** Shown once after creating: the only moment the edit key is on screen. */
 function KeyReveal({ awardList, editKey }: { awardList: AwardList; editKey: string }) {
   const [copied, setCopied] = useState(false)
+  const { t } = useI18n()
 
   async function copyKey() {
     try {
@@ -331,23 +358,20 @@ function KeyReveal({ awardList, editKey }: { awardList: AwardList; editKey: stri
 
   return (
     <main className={PAGE_NARROW}>
-      <h1 className={PAGE_TITLE}>Lista salva</h1>
-      <p>
-        Esta é a chave de edição da sua lista. Este navegador já guardou, mas anote: é ela que deixa você editar de
-        outro aparelho.
-      </p>
+      <h1 className={PAGE_TITLE}>{t.form.savedTitle}</h1>
+      <p>{t.form.savedBody}</p>
       <output
         className="block rounded-[0.625rem] border border-dashed border-brass p-5 text-center text-[1.953rem] font-bold tracking-[0.08em] text-brass tabular-nums select-all"
-        aria-label="Chave de edição"
+        aria-label={t.form.editKey}
       >
         {editKey}
       </output>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="button-quiet" onClick={copyKey}>
-          {copied ? "Chave copiada" : "Copiar chave"}
+          {copied ? t.form.keyCopied : t.form.copyKey}
         </button>
         <Link className="button-primary" to={`/lista/${awardList.id}`}>
-          Ver meu card
+          {t.form.seeList}
         </Link>
       </div>
     </main>

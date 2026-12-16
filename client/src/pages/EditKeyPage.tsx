@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react"
 import { api, errorMessage } from "../api.ts"
 import { BackLink } from "../components/BackLink.tsx"
+import { useI18n } from "../i18n.tsx"
 import { FIELD, FIELD_LABEL, FORM_ERROR, PAGE_NARROW, PAGE_TITLE } from "../layout.ts"
 import { navigate } from "../router.tsx"
 import { storeEditKey } from "../storage.ts"
@@ -8,7 +9,8 @@ import { storeEditKey } from "../storage.ts"
 /** Opens an award list for editing on a browser that did not create it. */
 export function EditKeyPage() {
   const [key, setKey] = useState("")
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const { t } = useI18n()
   const [checking, setChecking] = useState(false)
 
   async function handleSubmit(event: FormEvent) {
@@ -20,7 +22,7 @@ export function EditKeyPage() {
       storeEditKey(awardList.id, key)
       navigate(`/lista/${awardList.id}/editar`)
     } catch (caught) {
-      setError(errorMessage(caught))
+      setError(caught)
     } finally {
       setChecking(false)
     }
@@ -29,13 +31,13 @@ export function EditKeyPage() {
   return (
     <main className={PAGE_NARROW}>
       <div>
-        <BackLink to="/">Voltar</BackLink>
+        <BackLink to="/">{t.common.back}</BackLink>
       </div>
       <form className="grid gap-5" onSubmit={handleSubmit}>
-        <h1 className={PAGE_TITLE}>Editar minha lista</h1>
-        <p className="text-fog">Digite a chave de edição que apareceu quando você salvou a lista.</p>
+        <h1 className={PAGE_TITLE}>{t.editKey.title}</h1>
+        <p className="text-fog">{t.editKey.intro}</p>
         <label className={FIELD}>
-          <span className={FIELD_LABEL}>Chave de edição</span>
+          <span className={FIELD_LABEL}>{t.editKey.field}</span>
           <input
             type="text"
             className="input text-lg tracking-[0.08em] tabular-nums"
@@ -51,11 +53,11 @@ export function EditKeyPage() {
         </label>
         {error !== null && (
           <p className={FORM_ERROR} role="alert">
-            {error}
+            {errorMessage(error, t.errors)}
           </p>
         )}
         <button type="submit" className="button-primary" disabled={checking}>
-          {checking ? "Procurando…" : "Abrir lista"}
+          {checking ? t.editKey.looking : t.editKey.submit}
         </button>
       </form>
     </main>

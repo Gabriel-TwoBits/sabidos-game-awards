@@ -1,10 +1,12 @@
 /**
  * What this browser remembers between visits: the group password, so it is
- * typed once, and the edit key of every award list created or opened here.
+ * typed once, the edit key of every award list created or opened here, and
+ * the language picked by hand.
  */
 
 const PASSWORD_KEY = "game-awards:group-password"
 const EDIT_KEYS_KEY = "game-awards:edit-keys"
+const LOCALE_KEY = "game-awards:locale"
 
 /** localStorage throws in some private modes; the site still works, it just forgets. */
 function read(key: string): string | null {
@@ -63,4 +65,12 @@ export function storedEditKey(awardListId: string): string | null {
 
 export function storeEditKey(awardListId: string, key: string): void {
   write(EDIT_KEYS_KEY, JSON.stringify({ ...editKeys(), [awardListId]: key }))
+}
+
+export function storedLocale(): string | null {
+  return read(LOCALE_KEY)
+}
+
+export function storeLocale(locale: string): void {
+  write(LOCALE_KEY, locale)
 }

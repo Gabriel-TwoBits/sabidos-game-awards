@@ -8,24 +8,24 @@ export type CategoryKind = "game" | "character"
 
 export interface Category {
   id: string
-  label: string
-  /** For the card, where every cell is narrow. */
-  shortLabel: string
   kind: CategoryKind
 }
 
-/** In display order. The first one is the headline award on the card. */
+/**
+ * In display order. The first one is the headline award on the card. Names
+ * are per language, in the client's messages.
+ */
 export const CATEGORIES = [
-  { id: "goty", label: "Jogo do Ano", shortLabel: "Jogo do Ano", kind: "game" },
-  { id: "soundtrack", label: "Melhor Trilha Sonora", shortLabel: "Trilha Sonora", kind: "game" },
-  { id: "art", label: "Melhor Direção de Arte", shortLabel: "Direção de Arte", kind: "game" },
-  { id: "gameplay", label: "Melhor Jogabilidade", shortLabel: "Jogabilidade", kind: "game" },
-  { id: "narrative", label: "Melhor Narrativa", shortLabel: "Narrativa", kind: "game" },
-  { id: "retro", label: "Melhor Retro", shortLabel: "Retro", kind: "game" },
-  { id: "surprise", label: "Melhor Surpresa", shortLabel: "Surpresa", kind: "game" },
-  { id: "value", label: "Melhor Custo-Benefício", shortLabel: "Custo-Benefício", kind: "game" },
-  { id: "hero", label: "Melhor Herói", shortLabel: "Herói", kind: "character" },
-  { id: "villain", label: "Melhor Vilão", shortLabel: "Vilão", kind: "character" },
+  { id: "goty", kind: "game" },
+  { id: "soundtrack", kind: "game" },
+  { id: "art", kind: "game" },
+  { id: "gameplay", kind: "game" },
+  { id: "narrative", kind: "game" },
+  { id: "retro", kind: "game" },
+  { id: "surprise", kind: "game" },
+  { id: "value", kind: "game" },
+  { id: "hero", kind: "character" },
+  { id: "villain", kind: "character" },
 ] as const satisfies readonly Category[]
 
 export type CategoryId = (typeof CATEGORIES)[number]["id"]

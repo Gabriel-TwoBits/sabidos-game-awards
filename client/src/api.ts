@@ -1,5 +1,6 @@
 import { HTTP_STATUS } from "../../shared/http.ts"
 import type { AwardList, AwardListInput, CharacterOption, GamePick } from "../../shared/awardList.ts"
+import type { Messages } from "./messages.ts"
 
 /** Error codes the server answers with, plus `network` for a request that never got one. */
 export type ApiErrorCode =
@@ -33,31 +34,31 @@ export class ApiError extends Error {
   }
 }
 
-/** What the person reads when a request fails. */
-export function errorMessage(error: unknown): string {
+/** What the person reads when a request fails, in the page's language. */
+export function errorMessage(error: unknown, errors: Messages["errors"]): string {
   if (!(error instanceof ApiError)) {
-    return "Algo deu errado. Recarregue a página e tente de novo."
+    return errors.generic
   }
   switch (error.code) {
     case "wrong_password":
-      return "Senha do grupo incorreta."
+      return errors.wrongPassword
     case "wrong_edit_key":
-      return "Essa chave de edição não abre nenhuma lista. Confira se digitou igual."
+      return errors.wrongEditKey
     case "not_found":
-      return "Essa lista não existe ou foi apagada."
+      return errors.notFound
     case "invalid_award_list":
-      return `O servidor recusou a lista: ${error.detail ?? "algum campo está inválido"}.`
+      return errors.invalidAwardList(error.detail)
     case "igdb_unavailable":
-      return "A busca de jogos não respondeu. Tente de novo em alguns segundos."
+      return errors.igdbUnavailable
     case "igdb_rate_limited":
-      return "Muitas buscas ao mesmo tempo. Espere um instante e digite de novo."
+      return errors.igdbRateLimited
     case "network":
-      return "Sem conexão com o servidor. Verifique sua internet."
+      return errors.network
     case "unknown":
-      return "O servidor respondeu com um erro inesperado. Tente de novo."
+      return errors.unknown
     default: {
       const unhandled: never = error.code
-      return `Erro desconhecido: ${String(unhandled)}`
+      throw new Error(`Unhandled API error code: ${String(unhandled)}`)
     }
   }
 }

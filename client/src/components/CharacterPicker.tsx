@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { CharacterOption, CharacterPick } from "../../../shared/awardList.ts"
 import { ApiError, api, errorMessage } from "../api.ts"
+import { useI18n } from "../i18n.tsx"
+import type { Messages } from "../messages.ts"
 import { Combobox } from "./Combobox.tsx"
 import { Cover } from "./Cover.tsx"
 
@@ -16,7 +18,7 @@ interface CharacterPickerProps {
 /** A suggestion is either an IGDB character or the typed name, used as is. */
 type Suggestion = { kind: "listed"; character: CharacterOption } | { kind: "typed"; name: string }
 
-type Roster = { state: "loading" } | { state: "ready"; characters: CharacterOption[] } | { state: "failed"; message: string }
+type Roster = { state: "loading" } | { state: "ready"; characters: CharacterOption[] } | { state: "failed"; error: unknown }
 
 /** Case- and accent-insensitive, so "joao" finds "João". */
 function fold(text: string): string {
@@ -39,15 +41,15 @@ function suggestionKey(suggestion: Suggestion): string {
   }
 }
 
-function rosterStatus(roster: Roster, hasQuery: boolean): string | null {
+function rosterStatus(roster: Roster, hasQuery: boolean, t: Messages): string | null {
   switch (roster.state) {
     case "loading":
-      return "Carregando personagens…"
+      return t.form.loadingCharacters
     case "failed":
-      return `${roster.message} Você ainda pode digitar o nome.`
+      return t.form.charactersFailed(errorMessage(roster.error, t.errors))
     case "ready": {
       if (roster.characters.length === 0 && !hasQuery) {
-        return "A IGDB não lista personagens desse jogo. Digite o nome."
+        return t.form.noCharacters
       }
       return null
     }
@@ -63,6 +65,7 @@ export function CharacterPicker({ label, gameId, value, onChange, password, onPa
   const [query, setQuery] = useState("")
   const [focusSearch, setFocusSearch] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const { t } = useI18n()
 
   useEffect(() => {
     let cancelled = false
@@ -82,7 +85,7 @@ export function CharacterPicker({ label, gameId, value, onChange, password, onPa
           onPasswordRejected()
           return
         }
-        setRoster({ state: "failed", message: errorMessage(error) })
+        setRoster({ state: "failed", error })
       })
     return () => {
       cancelled = true
@@ -127,7 +130,7 @@ export function CharacterPicker({ label, gameId, value, onChange, password, onPa
             setFocusSearch(true)
           }}
         >
-          Trocar
+          {t.common.change}
         </button>
       </div>
     )
@@ -136,12 +139,12 @@ export function CharacterPicker({ label, gameId, value, onChange, password, onPa
   return (
     <Combobox
       label={label}
-      placeholder="Nome do personagem"
+      placeholder={t.form.characterPlaceholder}
       query={query}
       onQueryChange={setQuery}
       options={suggestions}
       optionKey={suggestionKey}
-      status={rosterStatus(roster, query.trim().length > 0)}
+      status={rosterStatus(roster, query.trim().length > 0, t)}
       inputRef={inputRef}
       onSelect={(suggestion) => {
         switch (suggestion.kind) {
@@ -172,7 +175,7 @@ export function CharacterPicker({ label, gameId, value, onChange, password, onPa
               </>
             )
           case "typed":
-            return <span className="font-semibold text-brass">Usar “{suggestion.name}”</span>
+            return <span className="font-semibold text-brass">{t.form.useTyped(suggestion.name)}</span>
           default: {
             const unhandled: never = suggestion
             throw new Error(`Unhandled suggestion: ${JSON.stringify(unhandled)}`)

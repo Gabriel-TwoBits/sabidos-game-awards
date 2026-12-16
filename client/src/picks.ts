@@ -27,15 +27,13 @@ export function releaseDay(game: GamePick): Date | null {
   return new Date(`${game.releaseDate}T00:00:00Z`)
 }
 
+/** The known facts, comma-separated; unknown ones are left out. */
+export function joinFacts(facts: Array<string | null>): string {
+  return facts.filter((fact): fact is string => fact !== null).join(", ")
+}
+
 /** Release year and developer, the two facts that tell same-named games apart. */
 export function gameFacts(game: GamePick): string {
-  const facts: string[] = []
   const released = releaseDay(game)
-  if (released !== null) {
-    facts.push(String(released.getUTCFullYear()))
-  }
-  if (game.developer !== null) {
-    facts.push(game.developer)
-  }
-  return facts.join(", ")
+  return joinFacts([released === null ? null : String(released.getUTCFullYear()), game.developer])
 }

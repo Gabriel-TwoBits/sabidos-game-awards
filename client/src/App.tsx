@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { FIRST_AWARD_YEAR, currentYear } from "../../shared/awardList.ts"
 import { AwardListPage, type AwardListPageMode } from "./pages/AwardListPage.tsx"
 import { AwardListViewPage } from "./pages/AwardListViewPage.tsx"
+import { LanguageSwitch, useI18n } from "./i18n.tsx"
 import { PAGE_NARROW, PAGE_TITLE } from "./layout.ts"
 import { CeremonyPage } from "./pages/CeremonyPage.tsx"
 import { EditKeyPage } from "./pages/EditKeyPage.tsx"
@@ -68,11 +69,8 @@ function matchRoute(path: string): Route {
   return { page: "not-found" }
 }
 
-export function App() {
-  const path = usePath()
-  // Memoized on the path so pages keyed on the route object do not reload on every render.
-  const route = useMemo(() => matchRoute(path), [path])
-
+function Page({ route, path }: { route: Route; path: string }) {
+  const { t } = useI18n()
   switch (route.page) {
     case "year":
       return <YearPage year={route.year} />
@@ -87,9 +85,9 @@ export function App() {
     case "not-found":
       return (
         <main className={PAGE_NARROW}>
-          <h1 className={PAGE_TITLE}>Página não encontrada</h1>
+          <h1 className={PAGE_TITLE}>{t.common.pageNotFound}</h1>
           <Link className="button-primary" to="/">
-            Ver as listas deste ano
+            {t.common.seeThisYear}
           </Link>
         </main>
       )
@@ -98,4 +96,19 @@ export function App() {
       throw new Error(`Unhandled route: ${JSON.stringify(unhandled)}`)
     }
   }
+}
+
+export function App() {
+  const path = usePath()
+  // Memoized on the path so pages keyed on the route object do not reload on every render.
+  const route = useMemo(() => matchRoute(path), [path])
+
+  return (
+    <>
+      <div className="absolute top-3 right-4 z-30">
+        <LanguageSwitch />
+      </div>
+      <Page route={route} path={path} />
+    </>
+  )
 }

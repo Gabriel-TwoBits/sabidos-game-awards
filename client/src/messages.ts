@@ -1,0 +1,362 @@
+/**
+ * Every string a visitor reads, per language. pt-BR is the reference: its
+ * shape is the Messages type, so a key missing in English fails the typecheck.
+ */
+
+import type { CategoryId } from "../../shared/awardList.ts"
+
+interface CategoryNames {
+  label: string
+  /** For the card, where every cell is narrow. */
+  shortLabel: string
+}
+
+/** IGDB's genre names in pt-BR; names missing here read the same in Portuguese. */
+const GENRES_PT_BR: Record<string, string> = {
+  Fighting: "Luta",
+  Shooter: "Tiro",
+  Music: "Música",
+  Platform: "Plataforma",
+  Puzzle: "Quebra-cabeça",
+  Racing: "Corrida",
+  "Real Time Strategy (RTS)": "Estratégia em tempo real",
+  "Role-playing (RPG)": "RPG",
+  Simulator: "Simulação",
+  Sport: "Esporte",
+  Strategy: "Estratégia",
+  "Turn-based strategy (TBS)": "Estratégia por turnos",
+  Tactical: "Tático",
+  "Hack and slash/Beat 'em up": "Hack and slash",
+  "Quiz/Trivia": "Quiz",
+  Adventure: "Aventura",
+  "Visual Novel": "Visual novel",
+  "Card & Board Game": "Cartas e tabuleiro",
+}
+
+const ptBR = {
+  languageName: "Português",
+  languageSwitch: "Idioma",
+
+  categories: {
+    goty: { label: "Jogo do Ano", shortLabel: "Jogo do Ano" },
+    soundtrack: { label: "Melhor Trilha Sonora", shortLabel: "Trilha Sonora" },
+    art: { label: "Melhor Direção de Arte", shortLabel: "Direção de Arte" },
+    gameplay: { label: "Melhor Jogabilidade", shortLabel: "Jogabilidade" },
+    narrative: { label: "Melhor Narrativa", shortLabel: "Narrativa" },
+    retro: { label: "Melhor Retro", shortLabel: "Retro" },
+    surprise: { label: "Melhor Surpresa", shortLabel: "Surpresa" },
+    value: { label: "Melhor Custo-Benefício", shortLabel: "Custo-Benefício" },
+    hero: { label: "Melhor Herói", shortLabel: "Herói" },
+    villain: { label: "Melhor Vilão", shortLabel: "Vilão" },
+  } satisfies Record<CategoryId, CategoryNames>,
+  genre: (name: string): string => GENRES_PT_BR[name] ?? name,
+
+  common: {
+    loading: "Carregando…",
+    back: "Voltar",
+    backToYear: (year: number) => `Voltar para ${year}`,
+    change: "Trocar",
+    close: "Fechar",
+    noWinner: "Sem vencedor",
+    seeThisYear: "Ver as listas deste ano",
+    pageNotFound: "Página não encontrada",
+    ownedBy: (name: string) => `de ${name}`,
+    ownedBySomeone: "de alguém",
+    showTitle: (year: number) => `Game Awards ${year}`,
+  },
+
+  errors: {
+    generic: "Algo deu errado. Recarregue a página e tente de novo.",
+    wrongPassword: "Senha do grupo incorreta.",
+    wrongEditKey: "Essa chave de edição não abre nenhuma lista. Confira se digitou igual.",
+    notFound: "Essa lista não existe ou foi apagada.",
+    invalidAwardList: (detail: string | null) => `O servidor recusou a lista: ${detail ?? "algum campo está inválido"}.`,
+    igdbUnavailable: "A busca de jogos não respondeu. Tente de novo em alguns segundos.",
+    igdbRateLimited: "Muitas buscas ao mesmo tempo. Espere um instante e digite de novo.",
+    network: "Sem conexão com o servidor. Verifique sua internet.",
+    unknown: "O servidor respondeu com um erro inesperado. Tente de novo.",
+  },
+
+  year: {
+    lighting: "Acendendo as luzes…",
+    failed: "As listas não carregaram",
+    count: (count: number) => {
+      if (count === 0) {
+        return "Nenhuma lista ainda"
+      }
+      return count === 1 ? "1 lista" : `${count} listas`
+    },
+    previous: (year: number) => `Ano anterior, ${year}`,
+    next: (year: number) => `Próximo ano, ${year}`,
+    makeMine: (year: number) => `Montar minha lista de ${year}`,
+    editMine: (year: number) => `Editar minha lista de ${year}`,
+    haveKey: "Tenho uma chave de edição",
+    empty: (year: number) => `O palco de ${year} está vazio. Monte a primeira lista e abra a noite.`,
+    listsOf: (year: number) => `Listas de ${year}`,
+    viewSwitch: "Como mostrar as listas",
+    byPerson: "Por pessoa",
+    byCategory: "Por categoria",
+    noGoty: "Sem Jogo do Ano",
+    nobodyPicked: "Ninguém escolheu um vencedor aqui ainda.",
+    otherYears: "Outros anos",
+    otherYearsLabel: "Outros anos com listas",
+  },
+
+  list: {
+    share: "Compartilhar",
+    watch: "Assistir à cerimônia",
+    edit: "Editar lista",
+  },
+
+  form: {
+    titleNew: "Monte sua lista",
+    titleEdit: "Editar sua lista",
+    yourName: "Seu nome",
+    year: "Ano",
+    gameField: (category: string) => `${category}: jogo`,
+    characterField: (category: string) => `${category}: personagem`,
+    gamePlaceholder: "Digite o nome do jogo",
+    characterPlaceholder: "Nome do personagem",
+    searching: "Buscando…",
+    noGames: (query: string) => `Nenhum jogo encontrado para “${query}”.`,
+    loadingCharacters: "Carregando personagens…",
+    charactersFailed: (reason: string) => `${reason} Você ainda pode digitar o nome.`,
+    noCharacters: "A IGDB não lista personagens desse jogo. Digite o nome.",
+    useTyped: (name: string) => `Usar “${name}”`,
+    progress: (count: number, total: number) => `${count} de ${total}`,
+    meter: (count: number, total: number) => `${count} de ${total} categorias preenchidas`,
+    save: "Salvar lista",
+    saving: "Salvando…",
+    previewLabel: "Prévia do card",
+    previewCaption: "O card vai ficando assim",
+    needName: "Escreva seu nome para a lista ter dono.",
+    needPick: "Escolha um jogo em pelo menos uma categoria.",
+    missingCharacter: (categories: string) => `Falta escolher o personagem em ${categories}.`,
+    loadingList: "Carregando a lista…",
+    needKeyTitle: "Precisa da chave",
+    needKeyBody: "Este navegador não tem a chave de edição dessa lista.",
+    typeKey: "Digitar minha chave",
+    savedTitle: "Lista salva",
+    savedBody:
+      "Esta é a chave de edição da sua lista. Este navegador já guardou, mas anote: é ela que deixa você editar de outro aparelho.",
+    editKey: "Chave de edição",
+    copyKey: "Copiar chave",
+    keyCopied: "Chave copiada",
+    seeList: "Ver minha lista",
+  },
+
+  password: {
+    title: "Senha do grupo",
+    intro: "Para criar ou editar uma lista, digite a senha que circulou no grupo.",
+    field: "Senha",
+    checking: "Conferindo…",
+    submit: "Continuar",
+  },
+
+  editKey: {
+    title: "Editar minha lista",
+    intro: "Digite a chave de edição que apareceu quando você salvou a lista.",
+    field: "Chave de edição",
+    looking: "Procurando…",
+    submit: "Abrir lista",
+  },
+
+  share: {
+    title: "Compartilhar",
+    download: "Baixar imagem",
+    copyLink: "Copiar link",
+    linkCopied: "Link copiado",
+    generating: "Gerando a imagem…",
+    previewAlt: "Prévia da imagem do card",
+    failed: "Não deu para gerar a imagem. Feche, espere as capas carregarem e tente de novo.",
+  },
+
+  card: {
+    yearLabel: (year: number) => `Ano ${year}`,
+  },
+
+  ceremony: {
+    loading: "Carregando a cerimônia…",
+    exit: "Sair da cerimônia",
+    openCurtains: "Abrir as cortinas",
+    keyHint: "A seta para a direita também avança.",
+    step: (position: number, total: number) => `${position} de ${total}`,
+    announce: "E o vencedor é…",
+    openEnvelope: "Abrir envelope",
+    next: "Próxima categoria",
+    toHeadline: "Para o Jogo do Ano",
+    finish: "Encerrar a cerimônia",
+    endTitle: "Fim da noite",
+    thanks: (name: string) => `Obrigado, ${name}`,
+    seeList: "Ver a lista",
+    again: "Assistir de novo",
+  },
+}
+
+export type Messages = typeof ptBR
+
+const en: Messages = {
+  languageName: "English",
+  languageSwitch: "Language",
+
+  categories: {
+    goty: { label: "Game of the Year", shortLabel: "Game of the Year" },
+    soundtrack: { label: "Best Soundtrack", shortLabel: "Soundtrack" },
+    art: { label: "Best Art Direction", shortLabel: "Art Direction" },
+    gameplay: { label: "Best Gameplay", shortLabel: "Gameplay" },
+    narrative: { label: "Best Narrative", shortLabel: "Narrative" },
+    retro: { label: "Best Retro Game", shortLabel: "Retro" },
+    surprise: { label: "Best Surprise", shortLabel: "Surprise" },
+    value: { label: "Best Value", shortLabel: "Value" },
+    hero: { label: "Best Hero", shortLabel: "Hero" },
+    villain: { label: "Best Villain", shortLabel: "Villain" },
+  },
+  genre: (name) => name,
+
+  common: {
+    loading: "Loading…",
+    back: "Back",
+    backToYear: (year) => `Back to ${year}`,
+    change: "Change",
+    close: "Close",
+    noWinner: "No winner",
+    seeThisYear: "See this year's lists",
+    pageNotFound: "Page not found",
+    ownedBy: (name) => `by ${name}`,
+    ownedBySomeone: "by someone",
+    showTitle: (year) => `Game Awards ${year}`,
+  },
+
+  errors: {
+    generic: "Something went wrong. Reload the page and try again.",
+    wrongPassword: "Wrong group password.",
+    wrongEditKey: "That edit key opens no list. Check that it is typed exactly.",
+    notFound: "This list does not exist or was deleted.",
+    invalidAwardList: (detail) => `The server refused the list: ${detail ?? "a field is invalid"}.`,
+    igdbUnavailable: "The game search did not answer. Try again in a few seconds.",
+    igdbRateLimited: "Too many searches at once. Wait a moment and type again.",
+    network: "No connection to the server. Check your internet.",
+    unknown: "The server answered with an unexpected error. Try again.",
+  },
+
+  year: {
+    lighting: "Turning the lights on…",
+    failed: "The lists did not load",
+    count: (count) => {
+      if (count === 0) {
+        return "No lists yet"
+      }
+      return count === 1 ? "1 list" : `${count} lists`
+    },
+    previous: (year) => `Previous year, ${year}`,
+    next: (year) => `Next year, ${year}`,
+    makeMine: (year) => `Make my ${year} list`,
+    editMine: (year) => `Edit my ${year} list`,
+    haveKey: "I have an edit key",
+    empty: (year) => `The ${year} stage is empty. Make the first list and open the night.`,
+    listsOf: (year) => `${year} lists`,
+    viewSwitch: "How to show the lists",
+    byPerson: "By person",
+    byCategory: "By category",
+    noGoty: "No Game of the Year",
+    nobodyPicked: "Nobody has picked a winner here yet.",
+    otherYears: "Other years",
+    otherYearsLabel: "Other years with lists",
+  },
+
+  list: {
+    share: "Share",
+    watch: "Watch the ceremony",
+    edit: "Edit list",
+  },
+
+  form: {
+    titleNew: "Make your list",
+    titleEdit: "Edit your list",
+    yourName: "Your name",
+    year: "Year",
+    gameField: (category) => `${category}: game`,
+    characterField: (category) => `${category}: character`,
+    gamePlaceholder: "Type the game's name",
+    characterPlaceholder: "Character's name",
+    searching: "Searching…",
+    noGames: (query) => `No game found for “${query}”.`,
+    loadingCharacters: "Loading characters…",
+    charactersFailed: (reason) => `${reason} You can still type the name.`,
+    noCharacters: "IGDB lists no characters for this game. Type the name.",
+    useTyped: (name) => `Use “${name}”`,
+    progress: (count, total) => `${count} of ${total}`,
+    meter: (count, total) => `${count} of ${total} categories filled`,
+    save: "Save list",
+    saving: "Saving…",
+    previewLabel: "Card preview",
+    previewCaption: "Your card so far",
+    needName: "Write your name so the list has an owner.",
+    needPick: "Pick a game in at least one category.",
+    missingCharacter: (categories) => `Pick the character in ${categories}.`,
+    loadingList: "Loading the list…",
+    needKeyTitle: "Edit key needed",
+    needKeyBody: "This browser does not have the edit key for this list.",
+    typeKey: "Enter my key",
+    savedTitle: "List saved",
+    savedBody:
+      "This is your list's edit key. This browser has already kept it, but write it down: it lets you edit from another device.",
+    editKey: "Edit key",
+    copyKey: "Copy key",
+    keyCopied: "Key copied",
+    seeList: "See my list",
+  },
+
+  password: {
+    title: "Group password",
+    intro: "To create or edit a list, type the password shared in the group.",
+    field: "Password",
+    checking: "Checking…",
+    submit: "Continue",
+  },
+
+  editKey: {
+    title: "Edit my list",
+    intro: "Type the edit key you got when you saved the list.",
+    field: "Edit key",
+    looking: "Looking…",
+    submit: "Open list",
+  },
+
+  share: {
+    title: "Share",
+    download: "Download image",
+    copyLink: "Copy link",
+    linkCopied: "Link copied",
+    generating: "Making the image…",
+    previewAlt: "Preview of the card image",
+    failed: "The image could not be made. Close this, wait for the covers to load and try again.",
+  },
+
+  card: {
+    yearLabel: (year) => `Year ${year}`,
+  },
+
+  ceremony: {
+    loading: "Loading the ceremony…",
+    exit: "Leave the ceremony",
+    openCurtains: "Open the curtains",
+    keyHint: "The right arrow key also moves on.",
+    step: (position, total) => `${position} of ${total}`,
+    announce: "And the winner is…",
+    openEnvelope: "Open the envelope",
+    next: "Next category",
+    toHeadline: "On to Game of the Year",
+    finish: "End the ceremony",
+    endTitle: "That's the night",
+    thanks: (name) => `Thank you, ${name}`,
+    seeList: "See the list",
+    again: "Watch again",
+  },
+}
+
+export const MESSAGES = { "pt-BR": ptBR, en } as const
+
+export type Locale = keyof typeof MESSAGES
+
+export const LOCALES = Object.keys(MESSAGES) as Locale[]

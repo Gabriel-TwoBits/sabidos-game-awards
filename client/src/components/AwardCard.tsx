@@ -10,6 +10,7 @@
 
 import type { Ref } from "react"
 import { type AwardListInput, CATEGORIES } from "../../../shared/awardList.ts"
+import { useI18n } from "../i18n.tsx"
 import { gameFacts, pickDisplay } from "../picks.ts"
 import { Cover } from "./Cover.tsx"
 
@@ -23,23 +24,25 @@ const [HEADLINE_CATEGORY, ...GRID_CATEGORIES] = CATEGORIES
 export function AwardCard({ awardList, ref }: AwardCardProps) {
   const headline = awardList.picks[HEADLINE_CATEGORY.id]
   const owner = awardList.ownerName.trim()
+  const { t } = useI18n()
+  const headlineLabel = t.categories[HEADLINE_CATEGORY.id].label
 
   return (
     <div className="card-frame" ref={ref}>
       <div className="award-card">
         <header className="card-head">
-          <span className="card-year" aria-label={`Ano ${awardList.year}`}>
+          <span className="card-year" aria-label={t.card.yearLabel(awardList.year)}>
             {awardList.year}
           </span>
           <span className="card-title">
             <span className="card-title-show">Game Awards</span>
-            <span className="card-title-owner">{owner.length > 0 ? `de ${owner}` : "de alguém"}</span>
+            <span className="card-title-owner">{owner.length > 0 ? t.common.ownedBy(owner) : t.common.ownedBySomeone}</span>
           </span>
         </header>
 
-        <section className="card-headline" aria-label={HEADLINE_CATEGORY.label}>
+        <section className="card-headline" aria-label={headlineLabel}>
           {headline === undefined ? (
-            <div className="card-headline-cover card-empty">Sem vencedor</div>
+            <div className="card-headline-cover card-empty">{t.common.noWinner}</div>
           ) : (
             <Cover
               imageId={headline.game.coverImageId}
@@ -49,8 +52,8 @@ export function AwardCard({ awardList, ref }: AwardCardProps) {
             />
           )}
           <div className="card-headline-text">
-            <span className="card-headline-label">{HEADLINE_CATEGORY.label}</span>
-            <span className="card-headline-name">{headline?.game.name ?? "Sem vencedor"}</span>
+            <span className="card-headline-label">{headlineLabel}</span>
+            <span className="card-headline-name">{headline?.game.name ?? t.common.noWinner}</span>
             {headline !== undefined && <span className="card-headline-facts">{gameFacts(headline.game)}</span>}
           </div>
         </section>
@@ -61,8 +64,8 @@ export function AwardCard({ awardList, ref }: AwardCardProps) {
             if (pick === undefined) {
               return (
                 <li key={category.id} className="card-cell">
-                  <div className="card-cell-image card-empty">Sem vencedor</div>
-                  <span className="card-cell-label">{category.shortLabel}</span>
+                  <div className="card-cell-image card-empty">{t.common.noWinner}</div>
+                  <span className="card-cell-label">{t.categories[category.id].shortLabel}</span>
                 </li>
               )
             }
@@ -70,7 +73,7 @@ export function AwardCard({ awardList, ref }: AwardCardProps) {
             return (
               <li key={category.id} className="card-cell">
                 <Cover imageId={display.imageId} size="cover_big" title={display.title} className="card-cell-image" />
-                <span className="card-cell-label">{category.shortLabel}</span>
+                <span className="card-cell-label">{t.categories[category.id].shortLabel}</span>
                 <span className="card-cell-name">{display.title}</span>
                 {display.source !== null && <span className="card-cell-source">{display.source}</span>}
               </li>

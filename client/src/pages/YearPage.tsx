@@ -4,11 +4,13 @@ import { api, errorMessage } from "../api.ts"
 import { Cover } from "../components/Cover.tsx"
 import { Marquee } from "../components/Marquee.tsx"
 import { Chevron } from "../components/icons.tsx"
+import { useI18n } from "../i18n.tsx"
+import type { Messages } from "../messages.ts"
 import { pickDisplay } from "../picks.ts"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
 
-type Load = { state: "loading" } | { state: "ready"; awardLists: AwardList[] } | { state: "failed"; message: string }
+type Load = { state: "loading" } | { state: "ready"; awardLists: AwardList[] } | { state: "failed"; error: unknown }
 
 /** "people" lists each friend's poster; "categories" lines up everyone's winner per category. */
 type View = "people" | "categories"
@@ -22,19 +24,14 @@ const LINKED_COVER =
 const VIEW_BUTTON =
   "cursor-pointer rounded-full px-5 py-2 font-semibold text-fog aria-pressed:bg-velvet-raised aria-pressed:text-paper"
 
-function listCountCaption(load: Load): string {
+function listCountCaption(load: Load, t: Messages): string {
   switch (load.state) {
     case "loading":
-      return "Acendendo as luzes…"
+      return t.year.lighting
     case "failed":
-      return "As listas não carregaram"
-    case "ready": {
-      const count = load.awardLists.length
-      if (count === 0) {
-        return "Nenhuma lista ainda"
-      }
-      return count === 1 ? "1 lista" : `${count} listas`
-    }
+      return t.year.failed
+    case "ready":
+      return t.year.count(load.awardLists.length)
     default: {
       const unhandled: never = load
       throw new Error(`Unhandled load state: ${JSON.stringify(unhandled)}`)
@@ -43,6 +40,7 @@ function listCountCaption(load: Load): string {
 }
 
 function Poster({ awardList }: { awardList: AwardList }) {
+  const { t } = useI18n()
   const headline = awardList.picks[HEADLINE_CATEGORY.id]
   const others = OTHER_CATEGORIES.flatMap((category) => {
     const pick = awardList.picks[category.id]
@@ -54,14 +52,14 @@ function Poster({ awardList }: { awardList: AwardList }) {
       <Link className="group flex gap-5 sm:grid sm:gap-0" to={`/lista/${awardList.id}`}>
         <span className="block w-24 flex-none sm:w-full">
           {headline === undefined ? (
-            <span className="card-empty aspect-[3/4] w-full rounded-lg text-sm">Sem Jogo do Ano</span>
+            <span className="card-empty aspect-[3/4] w-full rounded-lg text-sm">{t.year.noGoty}</span>
           ) : (
             <Cover imageId={headline.game.coverImageId} size="cover_big" title={headline.game.name} className={LINKED_COVER} />
           )}
         </span>
         <span className="grid content-start gap-1 sm:mt-4">
           <span className="text-xl leading-tight font-bold">{awardList.ownerName}</span>
-          <span className="text-sm text-fog">{headline?.game.name ?? "Sem Jogo do Ano"}</span>
+          <span className="text-sm text-fog">{headline?.game.name ?? t.year.noGoty}</span>
           <span className="mt-2 flex" aria-hidden="true">
             {others.map(({ category, display }) => (
               <Cover
@@ -81,6 +79,7 @@ function Poster({ awardList }: { awardList: AwardList }) {
 
 /** Every friend's winner for each category, side by side. */
 function CategoryMural({ awardLists }: { awardLists: AwardList[] }) {
+  const { t } = useI18n()
   return (
     <div className="grid gap-12">
       {CATEGORIES.map((category) => {
@@ -94,10 +93,10 @@ function CategoryMural({ awardLists }: { awardLists: AwardList[] }) {
               id={`mural-${category.id}`}
               className={`font-serif text-[2rem] leading-none italic ${category.id === HEADLINE_CATEGORY.id ? "text-brass" : ""}`}
             >
-              {category.label}
+              {t.categories[category.id].label}
             </h2>
             {entries.length === 0 ? (
-              <p className="text-fog">Ninguém escolheu um vencedor aqui ainda.</p>
+              <p className="text-fog">{t.year.nobodyPicked}</p>
             ) : (
               <ul className="flex snap-x gap-5 overflow-x-auto pb-3">
                 {entries.map(({ awardList, display }) => (
@@ -122,6 +121,7 @@ export function YearPage({ year }: { year: number }) {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   const [years, setYears] = useState<number[]>([])
   const [view, setView] = useState<View>("people")
+  const { t } = useI18n()
 
   useEffect(() => {
     let cancelled = false
@@ -135,7 +135,7 @@ export function YearPage({ year }: { year: number }) {
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setLoad({ state: "failed", message: errorMessage(error) })
+          setLoad({ state: "failed", error })
         }
       })
     return () => {
@@ -152,12 +152,12 @@ export function YearPage({ year }: { year: number }) {
   const otherYears = years.filter((listed) => listed !== year)
 
   return (
-    <main className="mx-auto max-w-6xl px-5 pt-10 pb-20">
+    <main className="mx-auto max-w-6xl px-5 pt-16 pb-20">
       <Marquee>
         <span className="font-serif text-[clamp(1.5rem,4vw,2.5rem)] leading-none text-bulb italic">Game Awards</span>
         <div className="grid w-full grid-cols-[3rem_1fr_3rem] items-center gap-2">
           {year > FIRST_AWARD_YEAR ? (
-            <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year - 1}`} aria-label={`Ano anterior, ${year - 1}`}>
+            <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year - 1}`} aria-label={t.year.previous(year - 1)}>
               <Chevron direction="left" />
             </Link>
           ) : (
@@ -165,48 +165,48 @@ export function YearPage({ year }: { year: number }) {
           )}
           <h1 className="marquee-year text-[clamp(5rem,22vw,13rem)] leading-[0.8] font-extrabold tracking-[-0.02em] tabular-nums [font-stretch:75%]">{year}</h1>
           {year < currentYear() ? (
-            <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year + 1}`} aria-label={`Próximo ano, ${year + 1}`}>
+            <Link className="grid size-12 place-items-center rounded-full border border-velvet-raised text-fog hover:border-fog hover:text-paper" to={`/${year + 1}`} aria-label={t.year.next(year + 1)}>
               <Chevron direction="right" />
             </Link>
           ) : (
             <span className="invisible size-12" aria-hidden="true" />
           )}
         </div>
-        <span className="text-fog">{listCountCaption(load)}</span>
+        <span className="text-fog">{listCountCaption(load, t)}</span>
       </Marquee>
 
       <div className="mt-12 mb-16 flex flex-wrap justify-center gap-3">
         {mine === undefined ? (
           <Link className="button-primary button-large" to={`/${year}/nova`}>
-            Montar minha lista de {year}
+            {t.year.makeMine(year)}
           </Link>
         ) : (
           <Link className="button-primary button-large" to={`/lista/${mine.id}/editar`}>
-            Editar minha lista de {year}
+            {t.year.editMine(year)}
           </Link>
         )}
         <Link className="button-quiet" to="/editar">
-          Tenho uma chave de edição
+          {t.year.haveKey}
         </Link>
       </div>
 
       {load.state === "failed" && (
         <p className="text-alert" role="alert">
-          {load.message}
+          {errorMessage(load.error, t.errors)}
         </p>
       )}
       {load.state === "ready" && awardLists.length === 0 && (
-        <p className="mx-auto max-w-lg text-center text-xl text-fog">O palco de {year} está vazio. Monte a primeira lista e abra a noite.</p>
+        <p className="mx-auto max-w-lg text-center text-xl text-fog">{t.year.empty(year)}</p>
       )}
 
       {awardLists.length > 0 && (
-        <section aria-label={`Listas de ${year}`}>
-          <div className="mx-auto mb-12 flex w-fit gap-1 rounded-full border border-velvet-raised p-1" role="group" aria-label="Como mostrar as listas">
+        <section aria-label={t.year.listsOf(year)}>
+          <div className="mx-auto mb-12 flex w-fit gap-1 rounded-full border border-velvet-raised p-1" role="group" aria-label={t.year.viewSwitch}>
             <button type="button" className={VIEW_BUTTON} aria-pressed={view === "people"} onClick={() => setView("people")}>
-              Por pessoa
+              {t.year.byPerson}
             </button>
             <button type="button" className={VIEW_BUTTON} aria-pressed={view === "categories"} onClick={() => setView("categories")}>
-              Por categoria
+              {t.year.byCategory}
             </button>
           </div>
           {view === "people" ? (
@@ -222,8 +222,8 @@ export function YearPage({ year }: { year: number }) {
       )}
 
       {otherYears.length > 0 && (
-        <nav className="mt-20 flex flex-wrap justify-center gap-4 tabular-nums" aria-label="Outros anos com listas">
-          <span className="text-fog">Outros anos</span>
+        <nav className="mt-20 flex flex-wrap justify-center gap-4 tabular-nums" aria-label={t.year.otherYearsLabel}>
+          <span className="text-fog">{t.year.otherYears}</span>
           {otherYears.map((listed) => (
             <Link key={listed} to={`/${listed}`}>
               {listed}

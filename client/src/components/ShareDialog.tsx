@@ -1,5 +1,6 @@
 import { toPng } from "html-to-image"
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react"
+import { useI18n } from "../i18n.tsx"
 import { DownloadIcon, LinkIcon } from "./icons.tsx"
 
 /** The exported PNG is a full story frame: 1080 × 1920, whatever size the card is on screen. */
@@ -38,6 +39,7 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [preview, setPreview] = useState<Preview>({ state: "generating" })
   const [copied, setCopied] = useState(false)
+  const { t } = useI18n()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -100,10 +102,10 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
       <div className="grid justify-items-center gap-4 px-5 pt-4 pb-5">
         <div className="flex w-full items-center justify-between">
           <h2 id="share-title" className="text-[1.563rem] font-bold">
-            Compartilhar
+            {t.share.title}
           </h2>
           <button type="button" className="button-quiet" onClick={close}>
-            Fechar
+            {t.common.close}
           </button>
         </div>
 
@@ -114,17 +116,17 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
           {preview.state === "ready" ? (
             <a className="button-primary" href={preview.dataUrl} download={fileName}>
               <DownloadIcon />
-              Baixar imagem
+              {t.share.download}
             </a>
           ) : (
             <button type="button" className="button-primary" disabled>
               <DownloadIcon />
-              Baixar imagem
+              {t.share.download}
             </button>
           )}
           <button type="button" className="button-quiet" onClick={copyLink}>
             <LinkIcon />
-            {copied ? "Link copiado" : "Copiar link"}
+            {copied ? t.share.linkCopied : t.share.copyLink}
           </button>
         </div>
       </div>
@@ -133,15 +135,16 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
 }
 
 function SharePreview({ preview }: { preview: Preview }) {
+  const { t } = useI18n()
   switch (preview.state) {
     case "generating":
-      return <div className={`${PREVIEW_BOX} ${PREVIEW_STATUS} text-fog`}>Gerando a imagem…</div>
+      return <div className={`${PREVIEW_BOX} ${PREVIEW_STATUS} text-fog`}>{t.share.generating}</div>
     case "ready":
-      return <img className={PREVIEW_BOX} src={preview.dataUrl} alt="Prévia da imagem do card" />
+      return <img className={PREVIEW_BOX} src={preview.dataUrl} alt={t.share.previewAlt} />
     case "failed":
       return (
         <div className={`${PREVIEW_BOX} ${PREVIEW_STATUS} text-alert`} role="alert">
-          Não deu para gerar a imagem. Feche, espere as capas carregarem e tente de novo.
+          {t.share.failed}
         </div>
       )
     default: {
