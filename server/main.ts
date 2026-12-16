@@ -44,6 +44,19 @@ if (env.isProduction) {
   })
 }
 
-serve({ fetch: app.fetch, port: env.port }, (info) => {
+const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
   console.log(`Game Awards server listening on http://localhost:${info.port}`)
 })
+
+/**
+ * In the container Node runs as PID 1, which the kernel exempts from default
+ * signal handling: without these, `podman stop` waits out its timeout and
+ * kills the process.
+ */
+function shutdown(signal: NodeJS.Signals): void {
+  console.log(`${signal} received, shutting down`)
+  server.close(() => process.exit(0))
+}
+
+process.on("SIGTERM", shutdown)
+process.on("SIGINT", shutdown)
