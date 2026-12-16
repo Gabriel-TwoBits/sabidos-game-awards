@@ -13,7 +13,6 @@ import {
   IMAGE_ID_PATTERN,
   ISO_DATE_LENGTH,
   MAX_OWNER_NAME_LENGTH,
-  MAX_SUMMARY_LENGTH,
   type Pick,
   type Picks,
   RATING_MAX,
@@ -150,14 +149,6 @@ function parseGame(value: unknown): ParseResult<GamePick> {
     return fail("game.genres must be a short array of short strings")
   }
 
-  let summary: string | null = null
-  if (value.summary !== null) {
-    summary = boundedString(value.summary, MAX_SUMMARY_LENGTH)
-    if (summary === null) {
-      return fail(`game.summary must be a string of at most ${MAX_SUMMARY_LENGTH} characters or null`)
-    }
-  }
-
   const rating = value.rating
   if (rating !== null && !isRating(rating)) {
     return fail(`game.rating must be an integer from 0 to ${RATING_MAX} or null`)
@@ -173,7 +164,6 @@ function parseGame(value: unknown): ParseResult<GamePick> {
       developer,
       platforms,
       genres,
-      summary,
       rating,
     },
   }

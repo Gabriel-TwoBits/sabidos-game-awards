@@ -5,7 +5,7 @@
  */
 
 import type { CharacterOption, GamePick } from "../shared/awardList.ts"
-import { IMAGE_ID_PATTERN, ISO_DATE_LENGTH, MAX_SUMMARY_LENGTH } from "../shared/awardList.ts"
+import { IMAGE_ID_PATTERN, ISO_DATE_LENGTH } from "../shared/awardList.ts"
 import { HTTP_STATUS } from "../shared/http.ts"
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token"
@@ -88,13 +88,6 @@ function genresOf(genres: unknown): string[] {
     .filter(isPresent)
 }
 
-function summaryOf(summary: unknown): string | null {
-  if (typeof summary !== "string" || summary.trim().length === 0) {
-    return null
-  }
-  return summary.trim().slice(0, MAX_SUMMARY_LENGTH)
-}
-
 function ratingOf(rating: unknown): number | null {
   if (typeof rating !== "number") {
     return null
@@ -145,7 +138,6 @@ export function toGamePick(raw: unknown): GamePick | null {
     developer: developerOf(raw.involved_companies),
     platforms: platformsOf(raw.platforms),
     genres: genresOf(raw.genres),
-    summary: summaryOf(raw.summary),
     rating: ratingOf(raw.total_rating),
   }
 }
@@ -266,7 +258,7 @@ export function createIgdbClient(credentials: Credentials) {
         `search "${search}";
          fields name, first_release_date, cover.image_id, platforms.abbreviation, platforms.name,
                 involved_companies.developer, involved_companies.company.name,
-                genres.name, summary, total_rating;
+                genres.name, total_rating;
          where version_parent = null & game_type != (${EXCLUDED_GAME_TYPES.join(",")});
          limit ${GAME_RESULTS_LIMIT};`,
       )

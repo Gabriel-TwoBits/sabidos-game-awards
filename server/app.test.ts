@@ -17,7 +17,6 @@ const SAMPLE_GAME: GamePick = {
   developer: "FromSoftware",
   platforms: ["PC", "PS5"],
   genres: ["Role-playing (RPG)", "Adventure"],
-  summary: "An action RPG set in the Lands Between.",
   rating: 95,
 }
 

@@ -27,21 +27,6 @@ function slugify(text: string): string {
     .replace(/^-|-$/g, "")
 }
 
-/** Line-clamp classes: the headline has room for more of its summary than a category row. */
-const SUMMARY_LINES = { headline: "line-clamp-6", row: "line-clamp-3" } as const
-
-/** IGDB writes summaries in English only; lang lets screen readers and translators know. */
-function Summary({ text, lines }: { text: string | null; lines: keyof typeof SUMMARY_LINES }) {
-  if (text === null) {
-    return null
-  }
-  return (
-    <p lang="en" className={`max-w-prose text-fog ${SUMMARY_LINES[lines]}`}>
-      {text}
-    </p>
-  )
-}
-
 /** The headline award, given the room of a poster. */
 function Headline({ pick }: { pick: Pick | undefined }) {
   const { t } = useI18n()
@@ -67,7 +52,6 @@ function Headline({ pick }: { pick: Pick | undefined }) {
           {pick?.game.name ?? t.common.noWinner}
         </p>
         {pick !== undefined && <GameFacts game={pick.game} />}
-        <Summary text={pick?.game.summary ?? null} lines="headline" />
       </div>
     </section>
   )
@@ -99,7 +83,6 @@ function CategoryRow({ category, pick }: { category: (typeof CATEGORIES)[number]
             {display.source !== null && <p className="text-fog">{t.list.from(display.source)}</p>}
           </div>
           <GameFacts game={pick.game} />
-          <Summary text={pick.game.summary} lines="row" />
         </div>
       </div>
     </li>

@@ -49,14 +49,11 @@ export interface GamePick {
   platforms: string[]
   /** IGDB genre names, as IGDB writes them; the page translates them. */
   genres: string[]
-  /** IGDB's summary, which IGDB only has in English. */
-  summary: string | null
   /** IGDB's combined critic and player score, rounded, from 0 to RATING_MAX. */
   rating: number | null
 }
 
 export const RATING_MAX = 100
-export const MAX_SUMMARY_LENGTH = 2000
 
 /** "2022-02-25": the length of the date part of an ISO timestamp. */
 export const ISO_DATE_LENGTH = "YYYY-MM-DD".length

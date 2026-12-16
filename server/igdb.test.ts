@@ -12,7 +12,6 @@ function game(igdbId: number, name: string): GamePick {
     developer: null,
     platforms: [],
     genres: [],
-    summary: null,
     rating: null,
   }
 }
@@ -44,18 +43,16 @@ describe("rankByName", () => {
 })
 
 describe("toGamePick", () => {
-  it("keeps the release day, genres, summary and a rounded score", () => {
+  it("keeps the release day, genres and a rounded score", () => {
     const pick = toGamePick({
       id: 119133,
       name: "Elden Ring",
       first_release_date: 1645747200,
       genres: [{ id: 12, name: "Role-playing (RPG)" }, { id: 31 }],
-      summary: "  An action RPG.  ",
       total_rating: 95.169,
     })
     assert.equal(pick?.releaseDate, "2022-02-25")
     assert.deepEqual(pick?.genres, ["Role-playing (RPG)"])
-    assert.equal(pick?.summary, "An action RPG.")
     assert.equal(pick?.rating, 95)
   })
 
@@ -63,7 +60,6 @@ describe("toGamePick", () => {
     const pick = toGamePick({ id: 1, name: "Unreleased" })
     assert.equal(pick?.releaseDate, null)
     assert.deepEqual(pick?.genres, [])
-    assert.equal(pick?.summary, null)
     assert.equal(pick?.rating, null)
   })
 })
