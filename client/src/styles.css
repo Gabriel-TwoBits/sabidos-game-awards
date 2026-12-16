@@ -716,9 +716,56 @@ button:disabled {
   }
 }
 
+/* Only the radius: dropping the animation here would replay it when the class goes. */
 .card-exporting .award-card {
   border-radius: 0;
-  animation: none;
+}
+
+.share-dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--velvet-raised);
+  border-radius: var(--radius);
+  background: var(--stage);
+  color: var(--paper);
+}
+
+.share-dialog::backdrop {
+  background: rgb(5 7 30 / 0.8);
+}
+
+.share-body {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.share-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.share-title {
+  font-size: var(--step-2);
+  font-weight: 700;
+}
+
+.share-preview {
+  height: min(60dvh, 34rem);
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-small);
+}
+
+.share-preview-status {
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--velvet);
+  color: var(--fog);
+  text-align: center;
 }
 
 @keyframes card-enter {
