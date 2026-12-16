@@ -70,6 +70,8 @@ export function parseYear(value: unknown): ParseResult<number> {
   return { ok: true, value: year }
 }
 
+// TRADEOFF: game details are stored as the browser sent them, checked for shape
+// only; re-fetching each pick from IGDB on save would make them authoritative.
 function parseGame(value: unknown): ParseResult<GamePick> {
   if (!isRecord(value)) {
     return fail("game must be an object")
