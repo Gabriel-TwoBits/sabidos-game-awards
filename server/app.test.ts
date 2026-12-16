@@ -245,6 +245,14 @@ describe("response headers", () => {
 })
 
 describe("image proxy", () => {
+  it("labels a relayed image as JPEG whatever IGDB says", async (t) => {
+    t.mock.method(globalThis, "fetch", async () => new Response("<script>", { headers: { "Content-Type": "text/html" } }))
+    const response = await setup().request("/api/img/cover_big/co4jni.jpg")
+    assert.equal(response.status, HTTP_STATUS.ok)
+    assert.equal(response.headers.get("Content-Type"), "image/jpeg")
+    assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff")
+  })
+
   it("refuses sizes outside the allowlist", async () => {
     const response = await setup().request("/api/img/original/co4jni.jpg")
     assert.equal(response.status, HTTP_STATUS.badRequest)

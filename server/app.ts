@@ -26,6 +26,9 @@ const IGDB_IMAGE_BASE = "https://images.igdb.com/igdb/image/upload"
 const SECONDS_PER_YEAR = 60 * 60 * 24 * 365
 /** An IGDB image id always names the same picture, so a copy never goes stale. */
 const IMMUTABLE_CACHE = `public, max-age=${SECONDS_PER_YEAR}, immutable`
+/** Every relayed URL ends in .jpg, which IGDB always serves as JPEG. */
+const IMAGE_CONTENT_TYPE = "image/jpeg"
+const IMAGE_FETCH_TIMEOUT_MS = 10_000
 
 const MS_PER_MINUTE = 60_000
 /** Wrong group passwords tolerated per window before every password check is refused. */
@@ -159,7 +162,12 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
       return c.json({ error: "invalid_image" }, HTTP_STATUS.badRequest)
     }
 
-    const upstream = await fetch(`${IGDB_IMAGE_BASE}/t_${size}/${imageId}.jpg`).catch((error: unknown) => {
+    // No redirects, so the relay never fetches from anywhere but IGDB; the fetch
+    // also stops when the browser goes away.
+    const upstream = await fetch(`${IGDB_IMAGE_BASE}/t_${size}/${imageId}.jpg`, {
+      redirect: "error",
+      signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS)]),
+    }).catch((error: unknown) => {
       console.error(error)
       return null
     })
@@ -169,7 +177,7 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
 
     return new Response(upstream.body, {
       headers: {
-        "Content-Type": upstream.headers.get("Content-Type") ?? "image/jpeg",
+        "Content-Type": IMAGE_CONTENT_TYPE,
         "Cache-Control": IMMUTABLE_CACHE,
       },
     })
