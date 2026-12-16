@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { serve } from "@hono/node-server"
 import { serveStatic } from "@hono/node-server/serve-static"
 import { createApp } from "./app.ts"
-import { openBallotStore } from "./db.ts"
+import { openAwardListStore } from "./db.ts"
 import { env } from "./env.ts"
 import { createIgdbClient } from "./igdb.ts"
 
@@ -19,7 +19,7 @@ const IMMUTABLE_CACHE = `public, max-age=${SECONDS_PER_YEAR}, immutable`
 const REVALIDATE_CACHE = "no-cache"
 
 const app = createApp({
-  store: openBallotStore(env.dataDir),
+  store: openAwardListStore(env.dataDir),
   igdb: createIgdbClient({ clientId: env.igdbClientId, clientSecret: env.igdbClientSecret }),
   groupPassword: env.groupPassword,
 })

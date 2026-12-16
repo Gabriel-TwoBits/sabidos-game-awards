@@ -1,5 +1,5 @@
 /**
- * Ballot storage on Node's built-in SQLite.
+ * Award list storage on Node's built-in SQLite.
  *
  * Picks are stored as one JSON column: they are always read and written whole,
  * and the shape is validated on the way in (see validation.ts).
@@ -8,30 +8,30 @@
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
-import type { Ballot, BallotInput, Picks } from "../shared/ballot.ts"
+import type { AwardList, AwardListInput, Picks } from "../shared/awardList.ts"
 
 const DATABASE_FILE = "game-awards.sqlite"
 
-export interface BallotStore {
-  create(id: string, input: BallotInput, editKeyHash: string): Ballot
-  update(id: string, input: BallotInput): Ballot | null
-  get(id: string): Ballot | null
-  findByEditKeyHash(editKeyHash: string): Ballot | null
+export interface AwardListStore {
+  create(id: string, input: AwardListInput, editKeyHash: string): AwardList
+  update(id: string, input: AwardListInput): AwardList | null
+  get(id: string): AwardList | null
+  findByEditKeyHash(editKeyHash: string): AwardList | null
   editKeyHashOf(id: string): string | null
-  listByYear(year: number): Ballot[]
-  yearsWithBallots(): number[]
+  listByYear(year: number): AwardList[]
+  yearsWithAwardLists(): number[]
 }
 
-interface BallotRow {
+interface AwardListRow {
   id: string
   year: number
-  voter_name: string
+  owner_name: string
   picks_json: string
   created_at: string
   updated_at: string
 }
 
-function isBallotRow(row: unknown): row is BallotRow {
+function isAwardListRow(row: unknown): row is AwardListRow {
   if (typeof row !== "object" || row === null) {
     return false
   }
@@ -39,21 +39,21 @@ function isBallotRow(row: unknown): row is BallotRow {
   return (
     typeof record.id === "string" &&
     typeof record.year === "number" &&
-    typeof record.voter_name === "string" &&
+    typeof record.owner_name === "string" &&
     typeof record.picks_json === "string" &&
     typeof record.created_at === "string" &&
     typeof record.updated_at === "string"
   )
 }
 
-function toBallot(row: unknown): Ballot {
-  if (!isBallotRow(row)) {
-    throw new Error(`Unexpected ballot row shape: ${JSON.stringify(row)}`)
+function toAwardList(row: unknown): AwardList {
+  if (!isAwardListRow(row)) {
+    throw new Error(`Unexpected awardList row shape: ${JSON.stringify(row)}`)
   }
   return {
     id: row.id,
     year: row.year,
-    voterName: row.voter_name,
+    ownerName: row.owner_name,
     picks: JSON.parse(row.picks_json) as Picks,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -61,7 +61,7 @@ function toBallot(row: unknown): Ballot {
 }
 
 /** `:memory:` opens a throwaway database, which is what the tests use. */
-export function openBallotStore(dataDir: string): BallotStore {
+export function openAwardListStore(dataDir: string): AwardListStore {
   let location = ":memory:"
   if (dataDir !== ":memory:") {
     mkdirSync(dataDir, { recursive: true })
@@ -71,50 +71,50 @@ export function openBallotStore(dataDir: string): BallotStore {
   const db = new DatabaseSync(location)
   db.exec(`
     PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS ballots (
+    CREATE TABLE IF NOT EXISTS award_lists (
       id            TEXT PRIMARY KEY,
       year          INTEGER NOT NULL,
-      voter_name    TEXT NOT NULL,
+      owner_name    TEXT NOT NULL,
       picks_json    TEXT NOT NULL,
       edit_key_hash TEXT NOT NULL UNIQUE,
       created_at    TEXT NOT NULL,
       updated_at    TEXT NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS ballots_by_year ON ballots (year, created_at);
+    CREATE INDEX IF NOT EXISTS award_lists_by_year ON award_lists (year, created_at);
   `)
 
-  const columns = "id, year, voter_name, picks_json, created_at, updated_at"
+  const columns = "id, year, owner_name, picks_json, created_at, updated_at"
   const insert = db.prepare(
-    `INSERT INTO ballots (id, year, voter_name, picks_json, edit_key_hash, created_at, updated_at)
+    `INSERT INTO award_lists (id, year, owner_name, picks_json, edit_key_hash, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
   )
   const updateStatement = db.prepare(
-    `UPDATE ballots SET year = ?, voter_name = ?, picks_json = ?, updated_at = ? WHERE id = ?`,
+    `UPDATE award_lists SET year = ?, owner_name = ?, picks_json = ?, updated_at = ? WHERE id = ?`,
   )
-  const selectById = db.prepare(`SELECT ${columns} FROM ballots WHERE id = ?`)
-  const selectByKey = db.prepare(`SELECT ${columns} FROM ballots WHERE edit_key_hash = ?`)
-  const selectKeyHash = db.prepare(`SELECT edit_key_hash FROM ballots WHERE id = ?`)
-  const selectByYear = db.prepare(`SELECT ${columns} FROM ballots WHERE year = ? ORDER BY created_at`)
-  const selectYears = db.prepare(`SELECT DISTINCT year FROM ballots ORDER BY year DESC`)
+  const selectById = db.prepare(`SELECT ${columns} FROM award_lists WHERE id = ?`)
+  const selectByKey = db.prepare(`SELECT ${columns} FROM award_lists WHERE edit_key_hash = ?`)
+  const selectKeyHash = db.prepare(`SELECT edit_key_hash FROM award_lists WHERE id = ?`)
+  const selectByYear = db.prepare(`SELECT ${columns} FROM award_lists WHERE year = ? ORDER BY created_at`)
+  const selectYears = db.prepare(`SELECT DISTINCT year FROM award_lists ORDER BY year DESC`)
 
-  function get(id: string): Ballot | null {
+  function get(id: string): AwardList | null {
     const row = selectById.get(id)
     if (row === undefined) {
       return null
     }
-    return toBallot(row)
+    return toAwardList(row)
   }
 
   return {
     create(id, input, editKeyHash) {
       const now = new Date().toISOString()
-      insert.run(id, input.year, input.voterName, JSON.stringify(input.picks), editKeyHash, now, now)
+      insert.run(id, input.year, input.ownerName, JSON.stringify(input.picks), editKeyHash, now, now)
       return { id, ...input, createdAt: now, updatedAt: now }
     },
 
     update(id, input) {
       const now = new Date().toISOString()
-      const result = updateStatement.run(input.year, input.voterName, JSON.stringify(input.picks), now, id)
+      const result = updateStatement.run(input.year, input.ownerName, JSON.stringify(input.picks), now, id)
       if (result.changes === 0) {
         return null
       }
@@ -128,7 +128,7 @@ export function openBallotStore(dataDir: string): BallotStore {
       if (row === undefined) {
         return null
       }
-      return toBallot(row)
+      return toAwardList(row)
     },
 
     editKeyHashOf(id) {
@@ -140,10 +140,10 @@ export function openBallotStore(dataDir: string): BallotStore {
     },
 
     listByYear(year) {
-      return selectByYear.all(year).map(toBallot)
+      return selectByYear.all(year).map(toAwardList)
     },
 
-    yearsWithBallots() {
+    yearsWithAwardLists() {
       return selectYears.all().map((row) => {
         const year = (row as { year?: unknown }).year
         if (typeof year !== "number") {

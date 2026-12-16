@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import type { Ballot, BallotInput, GamePick } from "../shared/ballot.ts"
-import { currentYear } from "../shared/ballot.ts"
+import type { AwardList, AwardListInput, GamePick } from "../shared/awardList.ts"
+import { currentYear } from "../shared/awardList.ts"
 import { createApp } from "./app.ts"
-import { openBallotStore } from "./db.ts"
+import { openAwardListStore } from "./db.ts"
 import type { IgdbClient } from "./igdb.ts"
 
 const PASSWORD = "gorila"
@@ -22,10 +22,10 @@ const fakeIgdb: IgdbClient = {
   charactersOfGame: async () => [{ igdbId: 1, name: "Malenia", mugShotImageId: null }],
 }
 
-function sampleBallot(overrides: Partial<BallotInput> = {}): BallotInput {
+function sampleAwardList(overrides: Partial<AwardListInput> = {}): AwardListInput {
   return {
     year: currentYear(),
-    voterName: "Gabriel",
+    ownerName: "Gabriel",
     picks: {
       goty: { game: SAMPLE_GAME, character: null },
       villain: { game: SAMPLE_GAME, character: { igdbId: 1, name: "Malenia", mugShotImageId: null } },
@@ -35,7 +35,7 @@ function sampleBallot(overrides: Partial<BallotInput> = {}): BallotInput {
 }
 
 function setup() {
-  return createApp({ store: openBallotStore(":memory:"), igdb: fakeIgdb, groupPassword: PASSWORD })
+  return createApp({ store: openAwardListStore(":memory:"), igdb: fakeIgdb, groupPassword: PASSWORD })
 }
 
 function jsonRequest(method: string, body: unknown, headers: Record<string, string> = {}): RequestInit {
@@ -46,13 +46,13 @@ function jsonRequest(method: string, body: unknown, headers: Record<string, stri
   }
 }
 
-async function createBallot(app: ReturnType<typeof setup>) {
+async function createAwardList(app: ReturnType<typeof setup>) {
   const response = await app.request(
-    "/api/ballots",
-    jsonRequest("POST", sampleBallot(), { "X-Group-Password": PASSWORD }),
+    "/api/lists",
+    jsonRequest("POST", sampleAwardList(), { "X-Group-Password": PASSWORD }),
   )
   assert.equal(response.status, 201)
-  return (await response.json()) as { ballot: Ballot; editKey: string }
+  return (await response.json()) as { awardList: AwardList; editKey: string }
 }
 
 describe("group password", () => {
@@ -63,41 +63,41 @@ describe("group password", () => {
 
   it("refuses a wrong one when saving", async () => {
     const response = await setup().request(
-      "/api/ballots",
-      jsonRequest("POST", sampleBallot(), { "X-Group-Password": "nope" }),
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList(), { "X-Group-Password": "nope" }),
     )
     assert.equal(response.status, 401)
   })
 
-  it("is not needed to read ballots", async () => {
+  it("is not needed to read award lists", async () => {
     const app = setup()
-    const { ballot } = await createBallot(app)
-    const response = await app.request(`/api/ballots/${ballot.id}`)
+    const { awardList } = await createAwardList(app)
+    const response = await app.request(`/api/lists/${awardList.id}`)
     assert.equal(response.status, 200)
   })
 })
 
-describe("ballots", () => {
-  it("lists a created ballot under its year", async () => {
+describe("award lists", () => {
+  it("lists a created award list under its year", async () => {
     const app = setup()
-    const { ballot, editKey } = await createBallot(app)
+    const { awardList, editKey } = await createAwardList(app)
     assert.match(editKey, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
 
-    const response = await app.request(`/api/ballots?year=${currentYear()}`)
-    const body = (await response.json()) as { ballots: Ballot[] }
+    const response = await app.request(`/api/lists?year=${currentYear()}`)
+    const body = (await response.json()) as { awardLists: AwardList[] }
     assert.deepEqual(
-      body.ballots.map((listed) => listed.id),
-      [ballot.id],
+      body.awardLists.map((listed) => listed.id),
+      [awardList.id],
     )
   })
 
   it("updates only with the right edit key", async () => {
     const app = setup()
-    const { ballot, editKey } = await createBallot(app)
-    const changed = sampleBallot({ voterName: "Gabe" })
+    const { awardList, editKey } = await createAwardList(app)
+    const changed = sampleAwardList({ ownerName: "Gabe" })
 
     const wrong = await app.request(
-      `/api/ballots/${ballot.id}`,
+      `/api/lists/${awardList.id}`,
       jsonRequest("PUT", changed, { "X-Group-Password": PASSWORD, "X-Edit-Key": "0000-0000-0000" }),
     )
     assert.equal(wrong.status, 403)
@@ -105,43 +105,43 @@ describe("ballots", () => {
     // Typed in lowercase without dashes: still the same key.
     const typedKey = editKey.toLowerCase().replace(/-/g, "")
     const right = await app.request(
-      `/api/ballots/${ballot.id}`,
+      `/api/lists/${awardList.id}`,
       jsonRequest("PUT", changed, { "X-Group-Password": PASSWORD, "X-Edit-Key": typedKey }),
     )
     assert.equal(right.status, 200)
-    const body = (await right.json()) as { ballot: Ballot }
-    assert.equal(body.ballot.voterName, "Gabe")
+    const body = (await right.json()) as { awardList: AwardList }
+    assert.equal(body.awardList.ownerName, "Gabe")
   })
 
-  it("finds a ballot by its edit key", async () => {
+  it("finds an award list by its edit key", async () => {
     const app = setup()
-    const { ballot, editKey } = await createBallot(app)
-    const response = await app.request("/api/ballots/lookup", jsonRequest("POST", { editKey }))
-    const body = (await response.json()) as { ballot: Ballot }
-    assert.equal(body.ballot.id, ballot.id)
+    const { awardList, editKey } = await createAwardList(app)
+    const response = await app.request("/api/lists/lookup", jsonRequest("POST", { editKey }))
+    const body = (await response.json()) as { awardList: AwardList }
+    assert.equal(body.awardList.id, awardList.id)
   })
 
   it("rejects a future year", async () => {
     const response = await setup().request(
-      "/api/ballots",
-      jsonRequest("POST", sampleBallot({ year: currentYear() + 1 }), { "X-Group-Password": PASSWORD }),
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ year: currentYear() + 1 }), { "X-Group-Password": PASSWORD }),
     )
     assert.equal(response.status, 400)
   })
 
   it("rejects a character category without a character", async () => {
-    const ballot = sampleBallot({ picks: { hero: { game: SAMPLE_GAME, character: null } } })
+    const awardList = sampleAwardList({ picks: { hero: { game: SAMPLE_GAME, character: null } } })
     const response = await setup().request(
-      "/api/ballots",
-      jsonRequest("POST", ballot, { "X-Group-Password": PASSWORD }),
+      "/api/lists",
+      jsonRequest("POST", awardList, { "X-Group-Password": PASSWORD }),
     )
     assert.equal(response.status, 400)
   })
 
-  it("rejects an empty ballot", async () => {
+  it("rejects an empty award list", async () => {
     const response = await setup().request(
-      "/api/ballots",
-      jsonRequest("POST", sampleBallot({ picks: {} }), { "X-Group-Password": PASSWORD }),
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ picks: {} }), { "X-Group-Password": PASSWORD }),
     )
     assert.equal(response.status, 400)
   })

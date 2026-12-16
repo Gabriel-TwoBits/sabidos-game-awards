@@ -1,11 +1,11 @@
 /**
- * Ballot ids, edit keys and the group password check.
+ * Award list ids, edit keys and the group password check.
  */
 
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto"
 
 /** 9 random bytes encode to 12 URL-safe base64 characters. */
-const BALLOT_ID_BYTES = 9
+const AWARD_LIST_ID_BYTES = 9
 
 /**
  * Crockford's base32 alphabet: no I, L, O or U, so a key read aloud or copied
@@ -15,8 +15,8 @@ const EDIT_KEY_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 const EDIT_KEY_GROUPS = 3
 const EDIT_KEY_GROUP_LENGTH = 4
 
-export function newBallotId(): string {
-  return randomBytes(BALLOT_ID_BYTES).toString("base64url")
+export function newAwardListId(): string {
+  return randomBytes(AWARD_LIST_ID_BYTES).toString("base64url")
 }
 
 /** A key such as `7KQ2-M9XD-4TRW`: 60 bits, enough for a friends' site. */

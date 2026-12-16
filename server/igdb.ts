@@ -4,8 +4,8 @@
  * through here.
  */
 
-import type { CharacterOption, GamePick } from "../shared/ballot.ts"
-import { IMAGE_ID_PATTERN } from "../shared/ballot.ts"
+import type { CharacterOption, GamePick } from "../shared/awardList.ts"
+import { IMAGE_ID_PATTERN } from "../shared/awardList.ts"
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 const API_URL = "https://api.igdb.com/v4"

@@ -1,21 +1,21 @@
 /**
- * Validation of ballots arriving from the browser. Everything in a request body
+ * Validation of award lists arriving from the browser. Everything in a request body
  * is untrusted: each field is checked for type and bounds before it is stored.
  */
 
 import {
-  type BallotInput,
+  type AwardListInput,
   CATEGORIES,
   type CategoryId,
   type CharacterPick,
   FIRST_AWARD_YEAR,
   type GamePick,
   IMAGE_ID_PATTERN,
-  MAX_VOTER_NAME_LENGTH,
+  MAX_OWNER_NAME_LENGTH,
   type Pick,
   type Picks,
   currentYear,
-} from "../shared/ballot.ts"
+} from "../shared/awardList.ts"
 
 const MAX_GAME_NAME_LENGTH = 200
 const MAX_CHARACTER_NAME_LENGTH = 80
@@ -205,7 +205,7 @@ function parsePicks(value: unknown): ParseResult<Picks> {
   return { ok: true, value: picks }
 }
 
-export function parseBallotInput(value: unknown): ParseResult<BallotInput> {
+export function parseAwardListInput(value: unknown): ParseResult<AwardListInput> {
   if (!isRecord(value)) {
     return fail("body must be an object")
   }
@@ -215,9 +215,9 @@ export function parseBallotInput(value: unknown): ParseResult<BallotInput> {
     return year
   }
 
-  const voterName = boundedString(value.voterName, MAX_VOTER_NAME_LENGTH)
-  if (voterName === null) {
-    return fail(`voterName must have 1 to ${MAX_VOTER_NAME_LENGTH} characters`)
+  const ownerName = boundedString(value.ownerName, MAX_OWNER_NAME_LENGTH)
+  if (ownerName === null) {
+    return fail(`ownerName must have 1 to ${MAX_OWNER_NAME_LENGTH} characters`)
   }
 
   const picks = parsePicks(value.picks)
@@ -225,5 +225,5 @@ export function parseBallotInput(value: unknown): ParseResult<BallotInput> {
     return picks
   }
 
-  return { ok: true, value: { year: year.value, voterName, picks: picks.value } }
+  return { ok: true, value: { year: year.value, ownerName, picks: picks.value } }
 }

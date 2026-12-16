@@ -2,18 +2,18 @@
  * HTTP routes. Built by a factory so tests can run them against an in-memory
  * store and a fake IGDB client.
  *
- * Reading published ballots is public. Searching IGDB and writing ballots sit
- * behind the group password, sent by the client in `X-Group-Password`.
- * Editing a ballot also needs its edit key, in `X-Edit-Key`.
+ * Reading published award lists is public. Searching IGDB and writing award
+ * lists sit behind the group password, sent by the client in `X-Group-Password`.
+ * Editing an award list also needs its edit key, in `X-Edit-Key`.
  */
 
 import type { Context, Next } from "hono"
 import { Hono } from "hono"
-import { IMAGE_ID_PATTERN, IMAGE_SIZES, type ImageSize } from "../shared/ballot.ts"
-import type { BallotStore } from "./db.ts"
+import { IMAGE_ID_PATTERN, IMAGE_SIZES, type ImageSize } from "../shared/awardList.ts"
+import type { AwardListStore } from "./db.ts"
 import { IgdbError, type IgdbClient } from "./igdb.ts"
-import { hashEditKey, newBallotId, newEditKey, passwordMatches } from "./secrets.ts"
-import { parseBallotInput, parseYear } from "./validation.ts"
+import { hashEditKey, newAwardListId, newEditKey, passwordMatches } from "./secrets.ts"
+import { parseAwardListInput, parseYear } from "./validation.ts"
 
 const GROUP_PASSWORD_HEADER = "X-Group-Password"
 const EDIT_KEY_HEADER = "X-Edit-Key"
@@ -26,7 +26,7 @@ const IMMUTABLE_CACHE = `public, max-age=${SECONDS_PER_YEAR}, immutable`
 const HTTP_TOO_MANY_REQUESTS = 429
 
 export interface AppDeps {
-  store: BallotStore
+  store: AwardListStore
   igdb: IgdbClient
   groupPassword: string
 }
@@ -59,7 +59,7 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     await next()
   }
 
-  /** Lets the client check the password before showing the ballot form. */
+  /** Lets the client check the password before showing the award list form. */
   app.post("/api/session", requireGroupPassword, (c) => c.body(null, 204))
 
   app.get("/api/games", requireGroupPassword, async (c) => {
@@ -110,52 +110,52 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     })
   })
 
-  app.get("/api/years", (c) => c.json({ years: store.yearsWithBallots() }))
+  app.get("/api/years", (c) => c.json({ years: store.yearsWithAwardLists() }))
 
-  app.get("/api/ballots", (c) => {
+  app.get("/api/lists", (c) => {
     const year = parseYear(c.req.query("year"))
     if (!year.ok) {
       return c.json({ error: "invalid_year", detail: year.error }, 400)
     }
-    return c.json({ ballots: store.listByYear(year.value) })
+    return c.json({ awardLists: store.listByYear(year.value) })
   })
 
-  app.get("/api/ballots/:id", (c) => {
-    const ballot = store.get(c.req.param("id"))
-    if (ballot === null) {
+  app.get("/api/lists/:id", (c) => {
+    const awardList = store.get(c.req.param("id"))
+    if (awardList === null) {
       return c.json({ error: "not_found" }, 404)
     }
-    return c.json({ ballot })
+    return c.json({ awardList })
   })
 
-  app.post("/api/ballots", requireGroupPassword, async (c) => {
-    const input = parseBallotInput(await readJson(c))
+  app.post("/api/lists", requireGroupPassword, async (c) => {
+    const input = parseAwardListInput(await readJson(c))
     if (!input.ok) {
-      return c.json({ error: "invalid_ballot", detail: input.error }, 400)
+      return c.json({ error: "invalid_award_list", detail: input.error }, 400)
     }
 
     const editKey = newEditKey()
-    const ballot = store.create(newBallotId(), input.value, hashEditKey(editKey))
+    const awardList = store.create(newAwardListId(), input.value, hashEditKey(editKey))
     // The only time the key leaves the server: it is stored hashed.
-    return c.json({ ballot, editKey }, 201)
+    return c.json({ awardList, editKey }, 201)
   })
 
-  /** Finds the ballot an edit key opens, for a voter returning on another device. */
-  app.post("/api/ballots/lookup", async (c) => {
+  /** Finds the award list an edit key opens, for someone returning on another device. */
+  app.post("/api/lists/lookup", async (c) => {
     const body = await readJson(c)
     const editKey = typeof body === "object" && body !== null ? (body as Record<string, unknown>).editKey : null
     if (typeof editKey !== "string" || editKey.trim().length === 0) {
       return c.json({ error: "invalid_body" }, 400)
     }
 
-    const ballot = store.findByEditKeyHash(hashEditKey(editKey))
-    if (ballot === null) {
+    const awardList = store.findByEditKeyHash(hashEditKey(editKey))
+    if (awardList === null) {
       return c.json({ error: "wrong_edit_key" }, 404)
     }
-    return c.json({ ballot })
+    return c.json({ awardList })
   })
 
-  app.put("/api/ballots/:id", requireGroupPassword, async (c) => {
+  app.put("/api/lists/:id", requireGroupPassword, async (c) => {
     // Hono loses the path's param typing once a middleware precedes the handler.
     const id = c.req.param("id")
     if (id === undefined) {
@@ -171,16 +171,16 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
       return c.json({ error: "wrong_edit_key" }, 403)
     }
 
-    const input = parseBallotInput(await readJson(c))
+    const input = parseAwardListInput(await readJson(c))
     if (!input.ok) {
-      return c.json({ error: "invalid_ballot", detail: input.error }, 400)
+      return c.json({ error: "invalid_award_list", detail: input.error }, 400)
     }
 
-    const ballot = store.update(id, input.value)
-    if (ballot === null) {
+    const awardList = store.update(id, input.value)
+    if (awardList === null) {
       return c.json({ error: "not_found" }, 404)
     }
-    return c.json({ ballot })
+    return c.json({ awardList })
   })
 
   app.all("/api/*", (c) => c.json({ error: "not_found" }, 404))
