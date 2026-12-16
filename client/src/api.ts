@@ -5,6 +5,7 @@ import type { Messages } from "./messages.ts"
 /** Error codes the server answers with, plus `network` for a request that never got one. */
 export type ApiErrorCode =
   | "wrong_password"
+  | "too_many_attempts"
   | "wrong_edit_key"
   | "not_found"
   | "invalid_award_list"
@@ -15,6 +16,7 @@ export type ApiErrorCode =
 
 const KNOWN_CODES: readonly ApiErrorCode[] = [
   "wrong_password",
+  "too_many_attempts",
   "wrong_edit_key",
   "not_found",
   "invalid_award_list",
@@ -42,6 +44,8 @@ export function errorMessage(error: unknown, errors: Messages["errors"]): string
   switch (error.code) {
     case "wrong_password":
       return errors.wrongPassword
+    case "too_many_attempts":
+      return errors.tooManyAttempts
     case "wrong_edit_key":
       return errors.wrongEditKey
     case "not_found":

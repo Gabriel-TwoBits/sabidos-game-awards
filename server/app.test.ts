@@ -81,6 +81,19 @@ describe("group password", () => {
     assert.equal(response.status, HTTP_STATUS.unauthorized)
   })
 
+  it("stops being checked after a run of wrong guesses", async () => {
+    const app = setup()
+    const guess = () => app.request("/api/session", { method: "POST", headers: { "X-Group-Password": "nope" } })
+    let response = await guess()
+    while (response.status === HTTP_STATUS.unauthorized) {
+      response = await guess()
+    }
+    assert.equal(response.status, HTTP_STATUS.tooManyRequests)
+
+    const right = await app.request("/api/session", { method: "POST", headers: { "X-Group-Password": PASSWORD } })
+    assert.equal(right.status, HTTP_STATUS.tooManyRequests)
+  })
+
   it("is not needed to read award lists", async () => {
     const app = setup()
     const { awardList } = await createAwardList(app)

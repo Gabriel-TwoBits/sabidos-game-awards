@@ -26,6 +26,11 @@ const SECONDS_PER_YEAR = 60 * 60 * 24 * 365
 /** An IGDB image id always names the same picture, so a copy never goes stale. */
 const IMMUTABLE_CACHE = `public, max-age=${SECONDS_PER_YEAR}, immutable`
 
+const MS_PER_MINUTE = 60_000
+/** Wrong group passwords tolerated per window before every password check is refused. */
+const MAX_PASSWORD_FAILURES_PER_WINDOW = 20
+const PASSWORD_FAILURE_WINDOW_MS = 15 * MS_PER_MINUTE
+
 const BYTES_PER_KIB = 1024
 /** A full ten-category award list is about 40 KiB of JSON. */
 const MAX_REQUEST_BODY_BYTES = 64 * BYTES_PER_KIB
@@ -65,9 +70,26 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     }),
   )
 
+  // TRADEOFF: one counter for everyone, since behind Tailscale Funnel every
+  // request arrives from the same local address; whoever floods it locks the
+  // group out of writing until the window ends. Per-client buckets need a
+  // client IP the proxy vouches for.
+  let passwordFailures = 0
+  let failureWindowStart = Date.now()
+
   async function requireGroupPassword(c: Context, next: Next): Promise<Response | void> {
+    const now = Date.now()
+    if (now - failureWindowStart >= PASSWORD_FAILURE_WINDOW_MS) {
+      passwordFailures = 0
+      failureWindowStart = now
+    }
+    if (passwordFailures >= MAX_PASSWORD_FAILURES_PER_WINDOW) {
+      return c.json({ error: "too_many_attempts" }, HTTP_STATUS.tooManyRequests)
+    }
+
     const candidate = c.req.header(GROUP_PASSWORD_HEADER)
     if (candidate === undefined || !passwordMatches(candidate, groupPassword)) {
+      passwordFailures++
       return c.json({ error: "wrong_password" }, HTTP_STATUS.unauthorized)
     }
     await next()

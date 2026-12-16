@@ -68,6 +68,7 @@ const ptBR = {
   errors: {
     generic: "Algo deu errado. Recarregue a página e tente de novo.",
     wrongPassword: "Senha do grupo incorreta.",
+    tooManyAttempts: "Muitas senhas erradas. Espere alguns minutos e tente de novo.",
     wrongEditKey: "Essa chave de edição não abre nenhuma lista. Confira se digitou igual.",
     notFound: "Essa lista não existe ou foi apagada.",
     invalidAwardList: (detail: string | null) => `O servidor recusou a lista: ${detail ?? "algum campo está inválido"}.`,
@@ -245,6 +246,7 @@ const en: Messages = {
   errors: {
     generic: "Something went wrong. Reload the page and try again.",
     wrongPassword: "Wrong group password.",
+    tooManyAttempts: "Too many wrong passwords. Wait a few minutes and try again.",
     wrongEditKey: "That edit key opens no list. Check that it is typed exactly.",
     notFound: "This list does not exist or was deleted.",
     invalidAwardList: (detail) => `The server refused the list: ${detail ?? "a field is invalid"}.`,
