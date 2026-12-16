@@ -3,7 +3,7 @@
  * shape is the Messages type, so a key missing in English fails the typecheck.
  */
 
-import type { CategoryId } from "../../shared/awardList.ts"
+import { type CategoryId, RATING_MAX } from "../../shared/awardList.ts"
 
 interface CategoryNames {
   label: string
@@ -118,7 +118,7 @@ const ptBR = {
     platforms: "Plataformas",
     genres: "Gêneros",
     rating: "Nota na IGDB",
-    ratingValue: (rating: number) => `${rating} de 100`,
+    ratingValue: (rating: number) => `${rating} de ${RATING_MAX}`,
     from: (game: string) => `em ${game}`,
   },
 
@@ -295,7 +295,7 @@ const en: Messages = {
     platforms: "Platforms",
     genres: "Genres",
     rating: "IGDB score",
-    ratingValue: (rating) => `${rating} out of 100`,
+    ratingValue: (rating) => `${rating} out of ${RATING_MAX}`,
     from: (game) => `from ${game}`,
   },
 
