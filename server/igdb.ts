@@ -16,6 +16,12 @@ const TOKEN_RENEWAL_MARGIN_MS = 60_000
 const MS_PER_SECOND = 1000
 
 const GAME_RESULTS_LIMIT = 12
+
+/**
+ * IGDB `game_type` ids that are never something to award: bundle (3), mod (5),
+ * fork (12), pack (13) and update (14). DLCs and expansions stay pickable.
+ */
+const EXCLUDED_GAME_TYPES = [3, 5, 12, 13, 14]
 /** IGDB's maximum page size; a single game rarely lists more characters. */
 const CHARACTER_RESULTS_LIMIT = 500
 const MAX_QUERY_LENGTH = 100
@@ -127,6 +133,34 @@ function toCharacterOption(raw: unknown): CharacterOption | null {
   return { igdbId: raw.id, name: raw.name, mugShotImageId: imageIdOf(raw.mug_shot) }
 }
 
+/** Case- and accent-insensitive form, so "ragnarok" matches "Ragnarök". */
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim()
+}
+
+/**
+ * IGDB's relevance ignores neither accents nor a title typed in full: "god of
+ * war ragnarok" ranks "Ragnarok: War of Gods" above "God of War Ragnarök".
+ * Exact names go first, then names starting with the query, then IGDB's order.
+ */
+export function rankByName(games: GamePick[], search: string): GamePick[] {
+  const wanted = fold(search)
+  const exact: GamePick[] = []
+  const prefix: GamePick[] = []
+  const rest: GamePick[] = []
+  for (const game of games) {
+    const name = fold(game.name)
+    if (name === wanted) {
+      exact.push(game)
+    } else if (name.startsWith(wanted)) {
+      prefix.push(game)
+    } else {
+      rest.push(game)
+    }
+  }
+  return [...exact, ...prefix, ...rest]
+}
+
 function isPresent<T>(value: T | null): value is T {
   return value !== null
 }
@@ -202,15 +236,16 @@ export function createIgdbClient(credentials: Credentials) {
         return []
       }
       // `version_parent = null` drops editions (Deluxe, GOTY...) that duplicate the base game.
+      // A game IGDB has not typed yet has no `game_type` and is kept.
       const rows = await query(
         "games",
         `search "${search}";
          fields name, first_release_date, cover.image_id, platforms.abbreviation, platforms.name,
                 involved_companies.developer, involved_companies.company.name;
-         where version_parent = null;
+         where version_parent = null & game_type != (${EXCLUDED_GAME_TYPES.join(",")});
          limit ${GAME_RESULTS_LIMIT};`,
       )
-      return rows.map(toGamePick).filter(isPresent)
+      return rankByName(rows.map(toGamePick).filter(isPresent), search)
     },
 
     async charactersOfGame(gameId: number): Promise<CharacterOption[]> {
