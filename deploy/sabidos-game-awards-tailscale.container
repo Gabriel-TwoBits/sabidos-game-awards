@@ -13,7 +13,8 @@ ContainerName=sabidos-game-awards-tailscale
 Pull=newer
 # In the site's pod, where 127.0.0.1:8788 is the site itself.
 Pod=sabidos-game-awards.pod
-PodmanArgs=--memory=256m
+# tailscaled peaks above 200 MB while it fetches the Funnel certificate.
+PodmanArgs=--memory=512m
 Volume=sabidos-game-awards-tailscale:/var/lib/tailscale
 Volume=%h/personal-projects/sabidos-game-awards/deploy/tailscale-serve.json:/config/serve.json:ro
 # Holds TS_AUTHKEY, used once to join; the node's identity then lives in the volume.

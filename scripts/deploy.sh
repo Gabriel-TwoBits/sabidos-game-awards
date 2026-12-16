@@ -49,7 +49,9 @@ ssh "$REMOTE" "set -e
     mkdir -p ~/.config/systemd/user
     cp deploy/$SERVICE-backup.service deploy/$SERVICE-backup.timer ~/.config/systemd/user/
     systemctl --user daemon-reload
-    systemctl --user restart $SERVICE $SERVICE-tailscale
+    # Through the pod: it stops once all its containers have, so restarting the
+    # containers themselves leaves them nothing to start in.
+    systemctl --user restart $SERVICE-pod
     systemctl --user enable --now $SERVICE-backup.timer"
 
 sleep "$STARTUP_WAIT_SECONDS"
