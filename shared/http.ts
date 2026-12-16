@@ -1,0 +1,13 @@
+/** HTTP status codes the API answers with or reacts to. */
+export const HTTP_STATUS = {
+  ok: 200,
+  created: 201,
+  noContent: 204,
+  badRequest: 400,
+  unauthorized: 401,
+  forbidden: 403,
+  notFound: 404,
+  tooManyRequests: 429,
+  badGateway: 502,
+  serviceUnavailable: 503,
+} as const

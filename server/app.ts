@@ -9,6 +9,7 @@
 
 import type { Context, Next } from "hono"
 import { Hono } from "hono"
+import { HTTP_STATUS } from "../shared/http.ts"
 import { IMAGE_ID_PATTERN, IMAGE_SIZES, type ImageSize } from "../shared/awardList.ts"
 import type { AwardListStore } from "./db.ts"
 import { IgdbError, type IgdbClient } from "./igdb.ts"
@@ -23,7 +24,6 @@ const SECONDS_PER_YEAR = 60 * 60 * 24 * 365
 /** An IGDB image id always names the same picture, so a copy never goes stale. */
 const IMMUTABLE_CACHE = `public, max-age=${SECONDS_PER_YEAR}, immutable`
 
-const HTTP_TOO_MANY_REQUESTS = 429
 
 export interface AppDeps {
   store: AwardListStore
@@ -38,10 +38,10 @@ function isImageSize(value: string): value is ImageSize {
 /** Maps an IGDB failure to what the browser can act on. */
 function igdbFailure(c: Context, error: unknown): Response {
   console.error(error)
-  if (error instanceof IgdbError && error.status === HTTP_TOO_MANY_REQUESTS) {
-    return c.json({ error: "igdb_rate_limited" }, 503)
+  if (error instanceof IgdbError && error.status === HTTP_STATUS.tooManyRequests) {
+    return c.json({ error: "igdb_rate_limited" }, HTTP_STATUS.serviceUnavailable)
   }
-  return c.json({ error: "igdb_unavailable" }, 502)
+  return c.json({ error: "igdb_unavailable" }, HTTP_STATUS.badGateway)
 }
 
 async function readJson(c: Context): Promise<unknown> {
@@ -54,13 +54,13 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
   async function requireGroupPassword(c: Context, next: Next): Promise<Response | void> {
     const candidate = c.req.header(GROUP_PASSWORD_HEADER)
     if (candidate === undefined || !passwordMatches(candidate, groupPassword)) {
-      return c.json({ error: "wrong_password" }, 401)
+      return c.json({ error: "wrong_password" }, HTTP_STATUS.unauthorized)
     }
     await next()
   }
 
   /** Lets the client check the password before showing the award list form. */
-  app.post("/api/session", requireGroupPassword, (c) => c.body(null, 204))
+  app.post("/api/session", requireGroupPassword, (c) => c.body(null, HTTP_STATUS.noContent))
 
   app.get("/api/games", requireGroupPassword, async (c) => {
     const query = c.req.query("q") ?? ""
@@ -74,7 +74,7 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
   app.get("/api/games/:id/characters", requireGroupPassword, async (c) => {
     const gameId = Number(c.req.param("id"))
     if (!Number.isInteger(gameId) || gameId <= 0) {
-      return c.json({ error: "invalid_game_id" }, 400)
+      return c.json({ error: "invalid_game_id" }, HTTP_STATUS.badRequest)
     }
     try {
       return c.json({ characters: await igdb.charactersOfGame(gameId) })
@@ -91,7 +91,7 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     const size = c.req.param("size")
     const imageId = c.req.param("file").replace(/\.jpg$/, "")
     if (!isImageSize(size) || !IMAGE_ID_PATTERN.test(imageId)) {
-      return c.json({ error: "invalid_image" }, 400)
+      return c.json({ error: "invalid_image" }, HTTP_STATUS.badRequest)
     }
 
     const upstream = await fetch(`${IGDB_IMAGE_BASE}/t_${size}/${imageId}.jpg`).catch((error: unknown) => {
@@ -99,7 +99,7 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
       return null
     })
     if (upstream === null || !upstream.ok) {
-      return c.json({ error: "image_unavailable" }, 502)
+      return c.json({ error: "image_unavailable" }, HTTP_STATUS.badGateway)
     }
 
     return new Response(upstream.body, {
@@ -115,7 +115,7 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
   app.get("/api/lists", (c) => {
     const year = parseYear(c.req.query("year"))
     if (!year.ok) {
-      return c.json({ error: "invalid_year", detail: year.error }, 400)
+      return c.json({ error: "invalid_year", detail: year.error }, HTTP_STATUS.badRequest)
     }
     return c.json({ awardLists: store.listByYear(year.value) })
   })
@@ -123,7 +123,7 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
   app.get("/api/lists/:id", (c) => {
     const awardList = store.get(c.req.param("id"))
     if (awardList === null) {
-      return c.json({ error: "not_found" }, 404)
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
     }
     return c.json({ awardList })
   })
@@ -131,13 +131,13 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
   app.post("/api/lists", requireGroupPassword, async (c) => {
     const input = parseAwardListInput(await readJson(c))
     if (!input.ok) {
-      return c.json({ error: "invalid_award_list", detail: input.error }, 400)
+      return c.json({ error: "invalid_award_list", detail: input.error }, HTTP_STATUS.badRequest)
     }
 
     const editKey = newEditKey()
     const awardList = store.create(newAwardListId(), input.value, hashEditKey(editKey))
     // The only time the key leaves the server: it is stored hashed.
-    return c.json({ awardList, editKey }, 201)
+    return c.json({ awardList, editKey }, HTTP_STATUS.created)
   })
 
   /** Finds the award list an edit key opens, for someone returning on another device. */
@@ -145,12 +145,12 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     const body = await readJson(c)
     const editKey = typeof body === "object" && body !== null ? (body as Record<string, unknown>).editKey : null
     if (typeof editKey !== "string" || editKey.trim().length === 0) {
-      return c.json({ error: "invalid_body" }, 400)
+      return c.json({ error: "invalid_body" }, HTTP_STATUS.badRequest)
     }
 
     const awardList = store.findByEditKeyHash(hashEditKey(editKey))
     if (awardList === null) {
-      return c.json({ error: "wrong_edit_key" }, 404)
+      return c.json({ error: "wrong_edit_key" }, HTTP_STATUS.notFound)
     }
     return c.json({ awardList })
   })
@@ -159,31 +159,31 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     // Hono loses the path's param typing once a middleware precedes the handler.
     const id = c.req.param("id")
     if (id === undefined) {
-      return c.json({ error: "not_found" }, 404)
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
     }
     const storedHash = store.editKeyHashOf(id)
     if (storedHash === null) {
-      return c.json({ error: "not_found" }, 404)
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
     }
 
     const editKey = c.req.header(EDIT_KEY_HEADER)
     if (editKey === undefined || hashEditKey(editKey) !== storedHash) {
-      return c.json({ error: "wrong_edit_key" }, 403)
+      return c.json({ error: "wrong_edit_key" }, HTTP_STATUS.forbidden)
     }
 
     const input = parseAwardListInput(await readJson(c))
     if (!input.ok) {
-      return c.json({ error: "invalid_award_list", detail: input.error }, 400)
+      return c.json({ error: "invalid_award_list", detail: input.error }, HTTP_STATUS.badRequest)
     }
 
     const awardList = store.update(id, input.value)
     if (awardList === null) {
-      return c.json({ error: "not_found" }, 404)
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
     }
     return c.json({ awardList })
   })
 
-  app.all("/api/*", (c) => c.json({ error: "not_found" }, 404))
+  app.all("/api/*", (c) => c.json({ error: "not_found" }, HTTP_STATUS.notFound))
 
   return app
 }

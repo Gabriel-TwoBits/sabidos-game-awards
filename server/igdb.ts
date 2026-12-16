@@ -6,6 +6,7 @@
 
 import type { CharacterOption, GamePick } from "../shared/awardList.ts"
 import { IMAGE_ID_PATTERN } from "../shared/awardList.ts"
+import { HTTP_STATUS } from "../shared/http.ts"
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 const API_URL = "https://api.igdb.com/v4"
@@ -19,7 +20,6 @@ const GAME_RESULTS_LIMIT = 12
 const CHARACTER_RESULTS_LIMIT = 500
 const MAX_QUERY_LENGTH = 100
 
-const HTTP_UNAUTHORIZED = 401
 
 export class IgdbError extends Error {
   readonly status: number
@@ -178,7 +178,7 @@ export function createIgdbClient(credentials: Credentials) {
     let response = await post(endpoint, body)
 
     // Twitch can revoke a token before its stated expiry; fetch a new one once.
-    if (response.status === HTTP_UNAUTHORIZED) {
+    if (response.status === HTTP_STATUS.unauthorized) {
       token = null
       response = await post(endpoint, body)
     }

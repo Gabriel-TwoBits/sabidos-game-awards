@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from "../../shared/http.ts"
 import type { AwardList, AwardListInput, CharacterOption, GamePick } from "../../shared/awardList.ts"
 
 /** Error codes the server answers with, plus `network` for a request that never got one. */
@@ -105,7 +106,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     throw new ApiError("network", null)
   }
 
-  if (response.status === 204) {
+  if (response.status === HTTP_STATUS.noContent) {
     return undefined as T
   }
 

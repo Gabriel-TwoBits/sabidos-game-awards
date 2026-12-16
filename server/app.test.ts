@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import type { AwardList, AwardListInput, GamePick } from "../shared/awardList.ts"
 import { currentYear } from "../shared/awardList.ts"
+import { HTTP_STATUS } from "../shared/http.ts"
 import { createApp } from "./app.ts"
 import { openAwardListStore } from "./db.ts"
 import type { IgdbClient } from "./igdb.ts"
@@ -51,14 +52,14 @@ async function createAwardList(app: ReturnType<typeof setup>) {
     "/api/lists",
     jsonRequest("POST", sampleAwardList(), { "X-Group-Password": PASSWORD }),
   )
-  assert.equal(response.status, 201)
+  assert.equal(response.status, HTTP_STATUS.created)
   return (await response.json()) as { awardList: AwardList; editKey: string }
 }
 
 describe("group password", () => {
   it("refuses game search without it", async () => {
     const response = await setup().request("/api/games?q=elden")
-    assert.equal(response.status, 401)
+    assert.equal(response.status, HTTP_STATUS.unauthorized)
   })
 
   it("refuses a wrong one when saving", async () => {
@@ -66,14 +67,14 @@ describe("group password", () => {
       "/api/lists",
       jsonRequest("POST", sampleAwardList(), { "X-Group-Password": "nope" }),
     )
-    assert.equal(response.status, 401)
+    assert.equal(response.status, HTTP_STATUS.unauthorized)
   })
 
   it("is not needed to read award lists", async () => {
     const app = setup()
     const { awardList } = await createAwardList(app)
     const response = await app.request(`/api/lists/${awardList.id}`)
-    assert.equal(response.status, 200)
+    assert.equal(response.status, HTTP_STATUS.ok)
   })
 })
 
@@ -100,7 +101,7 @@ describe("award lists", () => {
       `/api/lists/${awardList.id}`,
       jsonRequest("PUT", changed, { "X-Group-Password": PASSWORD, "X-Edit-Key": "0000-0000-0000" }),
     )
-    assert.equal(wrong.status, 403)
+    assert.equal(wrong.status, HTTP_STATUS.forbidden)
 
     // Typed in lowercase without dashes: still the same key.
     const typedKey = editKey.toLowerCase().replace(/-/g, "")
@@ -108,7 +109,7 @@ describe("award lists", () => {
       `/api/lists/${awardList.id}`,
       jsonRequest("PUT", changed, { "X-Group-Password": PASSWORD, "X-Edit-Key": typedKey }),
     )
-    assert.equal(right.status, 200)
+    assert.equal(right.status, HTTP_STATUS.ok)
     const body = (await right.json()) as { awardList: AwardList }
     assert.equal(body.awardList.ownerName, "Gabe")
   })
@@ -126,7 +127,7 @@ describe("award lists", () => {
       "/api/lists",
       jsonRequest("POST", sampleAwardList({ year: currentYear() + 1 }), { "X-Group-Password": PASSWORD }),
     )
-    assert.equal(response.status, 400)
+    assert.equal(response.status, HTTP_STATUS.badRequest)
   })
 
   it("rejects a character category without a character", async () => {
@@ -135,7 +136,7 @@ describe("award lists", () => {
       "/api/lists",
       jsonRequest("POST", awardList, { "X-Group-Password": PASSWORD }),
     )
-    assert.equal(response.status, 400)
+    assert.equal(response.status, HTTP_STATUS.badRequest)
   })
 
   it("rejects an empty award list", async () => {
@@ -143,13 +144,13 @@ describe("award lists", () => {
       "/api/lists",
       jsonRequest("POST", sampleAwardList({ picks: {} }), { "X-Group-Password": PASSWORD }),
     )
-    assert.equal(response.status, 400)
+    assert.equal(response.status, HTTP_STATUS.badRequest)
   })
 })
 
 describe("image proxy", () => {
   it("refuses sizes outside the allowlist", async () => {
     const response = await setup().request("/api/img/original/co4jni.jpg")
-    assert.equal(response.status, 400)
+    assert.equal(response.status, HTTP_STATUS.badRequest)
   })
 })
