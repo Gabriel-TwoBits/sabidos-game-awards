@@ -48,34 +48,33 @@ export function Combobox<T>({
     setActiveIndex(NO_ACTIVE_OPTION)
   }
 
+  const keyHandlers: Record<string, (event: KeyboardEvent<HTMLInputElement>) => void> = {
+    ArrowDown: (event) => {
+      event.preventDefault()
+      setOpen(true)
+      setActiveIndex((index) => Math.min(index + 1, options.length - 1))
+    },
+    ArrowUp: (event) => {
+      event.preventDefault()
+      setActiveIndex((index) => Math.max(index - 1, 0))
+    },
+    Enter: (event) => {
+      if (!showList || activeOption === undefined) {
+        return
+      }
+      event.preventDefault()
+      select(activeOption)
+    },
+    Escape: () => setOpen(false),
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    switch (event.key) {
-      case "ArrowDown": {
-        event.preventDefault()
-        setOpen(true)
-        setActiveIndex((index) => Math.min(index + 1, options.length - 1))
-        return
-      }
-      case "ArrowUp": {
-        event.preventDefault()
-        setActiveIndex((index) => Math.max(index - 1, 0))
-        return
-      }
-      case "Enter": {
-        if (!showList || activeOption === undefined) {
-          return
-        }
-        event.preventDefault()
-        select(activeOption)
-        return
-      }
-      case "Escape": {
-        setOpen(false)
-        return
-      }
-      default:
-        return
+    const handler = keyHandlers[event.key]
+    // Typing and every other key is the input's own business.
+    if (handler === undefined) {
+      return
     }
+    handler(event)
   }
 
   return (
