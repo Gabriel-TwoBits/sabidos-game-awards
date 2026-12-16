@@ -4,9 +4,9 @@
  * the language picked by hand.
  */
 
-const PASSWORD_KEY = "game-awards:group-password"
-const EDIT_KEYS_KEY = "game-awards:edit-keys"
-const LOCALE_KEY = "game-awards:locale"
+const PASSWORD_KEY = "sabidos-game-awards:group-password"
+const EDIT_KEYS_KEY = "sabidos-game-awards:edit-keys"
+const LOCALE_KEY = "sabidos-game-awards:locale"
 
 /** localStorage throws in some private modes; the site still works, it just forgets. */
 function read(key: string): string | null {

@@ -65,7 +65,7 @@ const server = serve(
     serverOptions: { requestTimeout: REQUEST_TIMEOUT_MS, headersTimeout: HEADERS_TIMEOUT_MS },
   },
   (info) => {
-    console.log(`Game Awards server listening on http://${hostname}:${info.port}`)
+    console.log(`Sabidos Game Awards server listening on http://${hostname}:${info.port}`)
   },
 )
 

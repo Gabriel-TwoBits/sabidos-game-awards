@@ -10,7 +10,7 @@ import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
 import type { AwardList, AwardListInput, Picks } from "../shared/awardList.ts"
 
-const DATABASE_FILE = "game-awards.sqlite"
+const DATABASE_FILE = "sabidos-game-awards.sqlite"
 
 export interface AwardListStore {
   create(id: string, input: AwardListInput, editKeyHash: string): AwardList

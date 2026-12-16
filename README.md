@@ -1,13 +1,17 @@
-# Game Awards
+# Sabidos Game Awards
 
-A site where each friend records their own winners of the year in ten categories
-(Jogo do Ano, Melhor Trilha Sonora, ... Melhor Herói, Melhor Vilão) and gets a
-9:16 card, sized for an Instagram story, to share. There is no voting: every
-list is one person's own picks. A page per year shows everyone's list.
+The Sabidos' own game awards: a site where each friend records their winners of
+the year in ten categories (Game of the Year, Soundtrack, ... Hero, Villain)
+and gets a 9:16 card, sized for an Instagram story, to share. There is no
+voting: every list is one person's own picks. A page per year shows everyone's
+list, which opens either as a ceremony, one envelope at a time, or as a page to
+read. The site speaks Brazilian Portuguese and English, picked from the
+browser's language.
 
 - Typing a game name suggests matches from [IGDB](https://www.igdb.com), with
-  cover, release year, developer and platforms. Hero and villain pick a game,
-  then a character from it (IGDB's roster, or any typed name).
+  cover, release date, developer, platforms, genres and score. Hero and
+  villain pick a game, then a character from it (IGDB's roster, or any typed
+  name).
 - Viewing lists is public. Creating or editing one needs the group password.
 - Saving a new list shows an **edit key** (`XXXX-XXXX-XXXX`). The browser keeps
   it, and typing it at `/editar` reopens the list from any other device. Only a
@@ -45,12 +49,12 @@ pnpm typecheck
 ## Deployment
 
 The site runs on the homelab server as a rootless Podman container managed by a
-Quadlet unit (`deploy/game-awards.container`), with the database in the
-`game-awards-data` volume, listening on `127.0.0.1:8788`.
+Quadlet unit (`deploy/sabidos-game-awards.container`), with the database in the
+`sabidos-game-awards-data` volume, listening on `127.0.0.1:8788`.
 
 One-time setup on the server:
 
-1. Create `~/personal-projects/game-awards/.env` holding only
+1. Create `~/personal-projects/sabidos-game-awards/.env` holding only
    `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` and `GROUP_PASSWORD`, readable by
    its owner only (`chmod 600`; each deploy enforces it too).
 2. Expose it through Tailscale Funnel on its own HTTPS port, leaving `:443` to
@@ -67,12 +71,13 @@ pnpm ship
 ```
 
 It copies the tree over, builds the image on the server, reinstalls the Quadlet
-unit, restarts `game-awards.service` and checks that the API answers.
+unit, restarts `sabidos-game-awards.service` and checks that the API answers.
 
 ### Backups
 
-`game-awards-backup.timer` snapshots the database once a day into
-`~/backups/game-awards/` on the server, keeping the last seven. To restore one,
-stop the service, copy the snapshot into the volume as `game-awards.sqlite`
-(`podman volume inspect game-awards-data` gives its path), delete the
-`-wal` and `-shm` files beside it, and start the service again.
+`sabidos-game-awards-backup.timer` snapshots the database once a day into
+`~/backups/sabidos-game-awards/` on the server, keeping the last seven. To
+restore one, stop the service, copy the snapshot into the volume as
+`sabidos-game-awards.sqlite` (`podman volume inspect sabidos-game-awards-data`
+gives its path), delete the `-wal` and `-shm` files beside it, and start the
+service again.

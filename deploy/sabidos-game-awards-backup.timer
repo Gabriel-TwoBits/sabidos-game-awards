@@ -1,7 +1,7 @@
 # Persistent: a day missed while the server was off runs at the next boot.
 
 [Unit]
-Description=Daily snapshot of the Game Awards database
+Description=Daily snapshot of the Sabidos Game Awards database
 
 [Timer]
 OnCalendar=daily

@@ -1,9 +1,9 @@
 {
-  "name": "game-awards",
+  "name": "sabidos-game-awards",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Personal Game Awards ballots among friends, with IGDB-powered game search and a shareable card",
+  "description": "Sabidos Game Awards: personal game awards among friends, with IGDB-powered game search, a ceremony mode and a shareable card",
   "scripts": {
     "dev": "pnpm run --parallel \"/^dev:/\"",
     "dev:server": "node --watch --env-file=.env server/main.ts",

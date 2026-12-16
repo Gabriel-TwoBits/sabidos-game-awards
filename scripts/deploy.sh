@@ -7,12 +7,12 @@
 # .env is never touched: it holds the production secrets.
 #
 # The SSH destination comes from ~/.ssh/config. Override with
-# GAME_AWARDS_REMOTE to deploy somewhere else.
+# SABIDOS_GAME_AWARDS_REMOTE to deploy somewhere else.
 set -euo pipefail
 
-REMOTE=${GAME_AWARDS_REMOTE:-server}
-REMOTE_DIR=personal-projects/game-awards
-SERVICE=game-awards
+REMOTE=${SABIDOS_GAME_AWARDS_REMOTE:-server}
+REMOTE_DIR=personal-projects/sabidos-game-awards
+SERVICE=sabidos-game-awards
 HEALTH_URL=http://127.0.0.1:8788/api/years
 # Seconds the new container gets to start before the health check.
 STARTUP_WAIT_SECONDS=5

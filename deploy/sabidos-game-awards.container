@@ -1,18 +1,18 @@
-# Podman Quadlet unit: systemd generates game-awards.service from this file.
+# Podman Quadlet unit: systemd generates sabidos-game-awards.service from this file.
 # Installed to ~/.config/containers/systemd/ by scripts/deploy.sh, and kept up
 # across logouts by the user's linger (`loginctl enable-linger`).
 
 [Unit]
-Description=Game Awards site
+Description=Sabidos Game Awards site
 
 [Container]
-Image=localhost/game-awards:latest
-ContainerName=game-awards
+Image=localhost/sabidos-game-awards:latest
+ContainerName=sabidos-game-awards
 # Loopback only: Tailscale Funnel is the one way in from outside.
 PublishPort=127.0.0.1:8788:8788
-Volume=game-awards-data:/data
+Volume=sabidos-game-awards-data:/data
 # Holds the secrets only (IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, GROUP_PASSWORD).
-EnvironmentFile=%h/personal-projects/game-awards/.env
+EnvironmentFile=%h/personal-projects/sabidos-game-awards/.env
 # Set after the file so a DATA_DIR, PORT or NODE_ENV copied into it cannot move
 # the database out of the volume, the port away from the published one, or
 # switch off serving the UI.
