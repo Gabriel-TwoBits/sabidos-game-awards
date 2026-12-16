@@ -1,5 +1,6 @@
 import { toPng } from "html-to-image"
 import { type MouseEvent, type RefObject, useEffect, useRef, useState } from "react"
+import { DownloadIcon, LinkIcon } from "./icons.tsx"
 
 /** The exported PNG is 1080 px wide, the width phones post stories at. */
 const EXPORT_WIDTH_PX = 1080
@@ -97,17 +98,20 @@ export function ShareDialog({ cardRef, fileName, onClose }: ShareDialogProps) {
 
         <SharePreview preview={preview} />
 
-        <div className="actions">
+        <div className="share-actions">
           {preview.state === "ready" ? (
             <a className="button-primary" href={preview.dataUrl} download={fileName}>
+              <DownloadIcon />
               Baixar imagem
             </a>
           ) : (
             <button type="button" className="button-primary" disabled>
+              <DownloadIcon />
               Baixar imagem
             </button>
           )}
           <button type="button" className="button-quiet" onClick={copyLink}>
+            <LinkIcon />
             {copied ? "Link copiado" : "Copiar link"}
           </button>
         </div>

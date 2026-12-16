@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { type AwardList, CATEGORIES, FIRST_AWARD_YEAR, currentYear } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
-import { Chevron } from "../components/Chevron.tsx"
+import { Chevron } from "../components/icons.tsx"
 import { Cover } from "../components/Cover.tsx"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"

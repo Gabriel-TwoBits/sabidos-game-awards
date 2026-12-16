@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Link } from "../router.tsx"
-import { Chevron } from "./Chevron.tsx"
+import { Chevron } from "./icons.tsx"
 
 /**
  * Goes up to a fixed page rather than back in history: a card opened from a

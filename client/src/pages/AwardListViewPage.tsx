@@ -4,7 +4,7 @@ import { api, errorMessage } from "../api.ts"
 import { AwardCard } from "../components/AwardCard.tsx"
 import { BackLink } from "../components/BackLink.tsx"
 import { ShareDialog } from "../components/ShareDialog.tsx"
-import { ShareIcon } from "../components/ShareIcon.tsx"
+import { ShareIcon } from "../components/icons.tsx"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
 
