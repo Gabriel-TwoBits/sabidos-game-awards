@@ -9,6 +9,7 @@
 
 import type { Context, Next } from "hono"
 import { Hono } from "hono"
+import { bodyLimit } from "hono/body-limit"
 import { HTTP_STATUS } from "../shared/http.ts"
 import { IMAGE_ID_PATTERN, IMAGE_SIZES, type ImageSize } from "../shared/awardList.ts"
 import type { AwardListStore } from "./db.ts"
@@ -24,6 +25,9 @@ const SECONDS_PER_YEAR = 60 * 60 * 24 * 365
 /** An IGDB image id always names the same picture, so a copy never goes stale. */
 const IMMUTABLE_CACHE = `public, max-age=${SECONDS_PER_YEAR}, immutable`
 
+const BYTES_PER_KIB = 1024
+/** A full ten-category award list is about 40 KiB of JSON. */
+const MAX_REQUEST_BODY_BYTES = 64 * BYTES_PER_KIB
 
 export interface AppDeps {
   store: AwardListStore
@@ -50,6 +54,15 @@ async function readJson(c: Context): Promise<unknown> {
 
 export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
   const app = new Hono()
+
+  // Counts streamed bytes too, so a body without Content-Length is cut off as well.
+  app.use(
+    "/api/*",
+    bodyLimit({
+      maxSize: MAX_REQUEST_BODY_BYTES,
+      onError: (c) => c.json({ error: "body_too_large" }, HTTP_STATUS.payloadTooLarge),
+    }),
+  )
 
   async function requireGroupPassword(c: Context, next: Next): Promise<Response | void> {
     const candidate = c.req.header(GROUP_PASSWORD_HEADER)

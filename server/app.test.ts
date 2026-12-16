@@ -8,6 +8,8 @@ import { openAwardListStore } from "./db.ts"
 import type { IgdbClient } from "./igdb.ts"
 
 const PASSWORD = "gorila"
+/** Past the server's body cap, which is in the tens of KiB. */
+const OVERSIZED_BODY_CHARS = 1_000_000
 
 const SAMPLE_GAME: GamePick = {
   igdbId: 119133,
@@ -161,6 +163,15 @@ describe("award lists", () => {
       }),
     )
     assert.equal(response.status, HTTP_STATUS.badRequest)
+  })
+
+  it("refuses a body far larger than any award list", async () => {
+    const oversized = sampleAwardList({ ownerName: "x".repeat(OVERSIZED_BODY_CHARS) })
+    const response = await setup().request(
+      "/api/lists",
+      jsonRequest("POST", oversized, { "X-Group-Password": PASSWORD }),
+    )
+    assert.equal(response.status, HTTP_STATUS.payloadTooLarge)
   })
 
   it("rejects an empty award list", async () => {
