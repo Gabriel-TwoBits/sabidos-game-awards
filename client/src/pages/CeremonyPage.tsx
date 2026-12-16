@@ -39,9 +39,10 @@ function ceremonySteps(awardList: AwardList): Step[] {
   const steps: Step[] = []
   for (const category of [...OTHER_CATEGORIES, HEADLINE_CATEGORY]) {
     const pick = awardList.picks[category.id]
-    if (pick !== undefined) {
-      steps.push({ category, pick })
+    if (pick === undefined) {
+      continue
     }
+    steps.push({ category, pick })
   }
   return steps
 }
@@ -49,10 +50,11 @@ function ceremonySteps(awardList: AwardList): Step[] {
 /** Asks for every picture up front, so an opened envelope never shows an empty frame. */
 function preloadImages(steps: Step[]): void {
   for (const { pick } of steps) {
-    const display = pickDisplay(pick)
-    if (display.imageId !== null) {
-      new Image().src = imageUrl("cover_big_2x", display.imageId)
+    const { imageId } = pickDisplay(pick)
+    if (imageId === null) {
+      continue
     }
+    new Image().src = imageUrl("cover_big_2x", imageId)
   }
 }
 

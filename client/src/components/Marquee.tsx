@@ -31,7 +31,7 @@ export function Marquee({ children }: { children: ReactNode }) {
       {edge("top", BULBS_PER_ROW, 0, false)}
       {edge("right", BULBS_PER_SIDE, BULBS_PER_ROW, false)}
       {edge("bottom", BULBS_PER_ROW, BULBS_PER_ROW + BULBS_PER_SIDE, true)}
-      {edge("left", BULBS_PER_SIDE, BULBS_PER_ROW * 2 + BULBS_PER_SIDE, true)}
+      {edge("left", BULBS_PER_SIDE, BULBS_PER_ROW + BULBS_PER_SIDE + BULBS_PER_ROW, true)}
       <div className="relative grid justify-items-center gap-2 text-center">{children}</div>
     </div>
   )
