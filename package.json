@@ -1,0 +1,37 @@
+{
+  "name": "game-awards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal Game Awards ballots among friends, with IGDB-powered game search and a shareable card",
+  "scripts": {
+    "dev": "pnpm run --parallel \"/^dev:/\"",
+    "dev:server": "node --watch --env-file=.env server/main.ts",
+    "dev:client": "vite",
+    "build": "vite build",
+    "start": "NODE_ENV=production node server/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'server/**/*.test.ts'",
+    "ship": "bash scripts/deploy.sh"
+  },
+  "packageManager": "pnpm@10.17.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@hono/node-server": "^2.1.13",
+    "hono": "^4.13.27",
+    "html-to-image": "^1.11.13",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

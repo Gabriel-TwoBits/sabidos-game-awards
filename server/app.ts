@@ -1,0 +1,189 @@
+/**
+ * HTTP routes. Built by a factory so tests can run them against an in-memory
+ * store and a fake IGDB client.
+ *
+ * Reading published ballots is public. Searching IGDB and writing ballots sit
+ * behind the group password, sent by the client in `X-Group-Password`.
+ * Editing a ballot also needs its edit key, in `X-Edit-Key`.
+ */
+
+import type { Context, Next } from "hono"
+import { Hono } from "hono"
+import { IMAGE_ID_PATTERN, IMAGE_SIZES, type ImageSize } from "../shared/ballot.ts"
+import type { BallotStore } from "./db.ts"
+import { IgdbError, type IgdbClient } from "./igdb.ts"
+import { hashEditKey, newBallotId, newEditKey, passwordMatches } from "./secrets.ts"
+import { parseBallotInput, parseYear } from "./validation.ts"
+
+const GROUP_PASSWORD_HEADER = "X-Group-Password"
+const EDIT_KEY_HEADER = "X-Edit-Key"
+
+const IGDB_IMAGE_BASE = "https://images.igdb.com/igdb/image/upload"
+const SECONDS_PER_YEAR = 60 * 60 * 24 * 365
+/** An IGDB image id always names the same picture, so a copy never goes stale. */
+const IMMUTABLE_CACHE = `public, max-age=${SECONDS_PER_YEAR}, immutable`
+
+const HTTP_TOO_MANY_REQUESTS = 429
+
+export interface AppDeps {
+  store: BallotStore
+  igdb: IgdbClient
+  groupPassword: string
+}
+
+function isImageSize(value: string): value is ImageSize {
+  return (IMAGE_SIZES as readonly string[]).includes(value)
+}
+
+/** Maps an IGDB failure to what the browser can act on. */
+function igdbFailure(c: Context, error: unknown): Response {
+  console.error(error)
+  if (error instanceof IgdbError && error.status === HTTP_TOO_MANY_REQUESTS) {
+    return c.json({ error: "igdb_rate_limited" }, 503)
+  }
+  return c.json({ error: "igdb_unavailable" }, 502)
+}
+
+async function readJson(c: Context): Promise<unknown> {
+  return c.req.json().catch(() => null)
+}
+
+export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
+  const app = new Hono()
+
+  async function requireGroupPassword(c: Context, next: Next): Promise<Response | void> {
+    const candidate = c.req.header(GROUP_PASSWORD_HEADER)
+    if (candidate === undefined || !passwordMatches(candidate, groupPassword)) {
+      return c.json({ error: "wrong_password" }, 401)
+    }
+    await next()
+  }
+
+  /** Lets the client check the password before showing the ballot form. */
+  app.post("/api/session", requireGroupPassword, (c) => c.body(null, 204))
+
+  app.get("/api/games", requireGroupPassword, async (c) => {
+    const query = c.req.query("q") ?? ""
+    try {
+      return c.json({ games: await igdb.searchGames(query) })
+    } catch (error) {
+      return igdbFailure(c, error)
+    }
+  })
+
+  app.get("/api/games/:id/characters", requireGroupPassword, async (c) => {
+    const gameId = Number(c.req.param("id"))
+    if (!Number.isInteger(gameId) || gameId <= 0) {
+      return c.json({ error: "invalid_game_id" }, 400)
+    }
+    try {
+      return c.json({ characters: await igdb.charactersOfGame(gameId) })
+    } catch (error) {
+      return igdbFailure(c, error)
+    }
+  })
+
+  /**
+   * Relays IGDB images from this origin. A cover drawn from another origin
+   * taints the canvas the card is exported through, and the export fails.
+   */
+  app.get("/api/img/:size/:file", async (c) => {
+    const size = c.req.param("size")
+    const imageId = c.req.param("file").replace(/\.jpg$/, "")
+    if (!isImageSize(size) || !IMAGE_ID_PATTERN.test(imageId)) {
+      return c.json({ error: "invalid_image" }, 400)
+    }
+
+    const upstream = await fetch(`${IGDB_IMAGE_BASE}/t_${size}/${imageId}.jpg`).catch((error: unknown) => {
+      console.error(error)
+      return null
+    })
+    if (upstream === null || !upstream.ok) {
+      return c.json({ error: "image_unavailable" }, 502)
+    }
+
+    return new Response(upstream.body, {
+      headers: {
+        "Content-Type": upstream.headers.get("Content-Type") ?? "image/jpeg",
+        "Cache-Control": IMMUTABLE_CACHE,
+      },
+    })
+  })
+
+  app.get("/api/years", (c) => c.json({ years: store.yearsWithBallots() }))
+
+  app.get("/api/ballots", (c) => {
+    const year = parseYear(c.req.query("year"))
+    if (!year.ok) {
+      return c.json({ error: "invalid_year", detail: year.error }, 400)
+    }
+    return c.json({ ballots: store.listByYear(year.value) })
+  })
+
+  app.get("/api/ballots/:id", (c) => {
+    const ballot = store.get(c.req.param("id"))
+    if (ballot === null) {
+      return c.json({ error: "not_found" }, 404)
+    }
+    return c.json({ ballot })
+  })
+
+  app.post("/api/ballots", requireGroupPassword, async (c) => {
+    const input = parseBallotInput(await readJson(c))
+    if (!input.ok) {
+      return c.json({ error: "invalid_ballot", detail: input.error }, 400)
+    }
+
+    const editKey = newEditKey()
+    const ballot = store.create(newBallotId(), input.value, hashEditKey(editKey))
+    // The only time the key leaves the server: it is stored hashed.
+    return c.json({ ballot, editKey }, 201)
+  })
+
+  /** Finds the ballot an edit key opens, for a voter returning on another device. */
+  app.post("/api/ballots/lookup", async (c) => {
+    const body = await readJson(c)
+    const editKey = typeof body === "object" && body !== null ? (body as Record<string, unknown>).editKey : null
+    if (typeof editKey !== "string" || editKey.trim().length === 0) {
+      return c.json({ error: "invalid_body" }, 400)
+    }
+
+    const ballot = store.findByEditKeyHash(hashEditKey(editKey))
+    if (ballot === null) {
+      return c.json({ error: "wrong_edit_key" }, 404)
+    }
+    return c.json({ ballot })
+  })
+
+  app.put("/api/ballots/:id", requireGroupPassword, async (c) => {
+    // Hono loses the path's param typing once a middleware precedes the handler.
+    const id = c.req.param("id")
+    if (id === undefined) {
+      return c.json({ error: "not_found" }, 404)
+    }
+    const storedHash = store.editKeyHashOf(id)
+    if (storedHash === null) {
+      return c.json({ error: "not_found" }, 404)
+    }
+
+    const editKey = c.req.header(EDIT_KEY_HEADER)
+    if (editKey === undefined || hashEditKey(editKey) !== storedHash) {
+      return c.json({ error: "wrong_edit_key" }, 403)
+    }
+
+    const input = parseBallotInput(await readJson(c))
+    if (!input.ok) {
+      return c.json({ error: "invalid_ballot", detail: input.error }, 400)
+    }
+
+    const ballot = store.update(id, input.value)
+    if (ballot === null) {
+      return c.json({ error: "not_found" }, 404)
+    }
+    return c.json({ ballot })
+  })
+
+  app.all("/api/*", (c) => c.json({ error: "not_found" }, 404))
+
+  return app
+}
