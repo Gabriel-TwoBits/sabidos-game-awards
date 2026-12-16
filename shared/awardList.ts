@@ -36,6 +36,14 @@ export const FIRST_AWARD_YEAR = 1972
 export const MAX_OWNER_NAME_LENGTH = 40
 
 /**
+ * Characters no name needs and that can disguise one: control characters, lone
+ * surrogates, private use, bidirectional overrides and isolates, and invisible
+ * spaces. The zero-width joiner stays allowed: emoji sequences are built on it.
+ */
+export const FORBIDDEN_TEXT_CHARS =
+  /[\p{Cc}\p{Cs}\p{Co}\u061C\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/u
+
+/**
  * A snapshot of the IGDB game at the time it was picked, so a published card
  * never changes or breaks when IGDB edits or removes the entry.
  */

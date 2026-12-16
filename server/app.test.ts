@@ -188,6 +188,24 @@ describe("award lists", () => {
     assert.equal(response.status, HTTP_STATUS.badRequest)
   })
 
+  it("rejects a name that hides a direction override", async () => {
+    const response = await setup().request(
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ ownerName: "Gabe\u202Eleira" }), { "X-Group-Password": PASSWORD }),
+    )
+    assert.equal(response.status, HTTP_STATUS.badRequest)
+  })
+
+  it("keeps emoji built with zero-width joiners", async () => {
+    const ownerName = "Gabe \u{1F468}\u200D\u{1F4BB}"
+    const response = await setup().request(
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ ownerName }), { "X-Group-Password": PASSWORD }),
+    )
+    const body = (await response.json()) as { awardList: AwardList }
+    assert.equal(body.awardList.ownerName, ownerName)
+  })
+
   it("refuses a new list once the year is full", async () => {
     const app = setup()
     for (let created = 0; created < MAX_AWARD_LISTS_PER_YEAR; created++) {

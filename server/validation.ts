@@ -9,6 +9,7 @@ import {
   type CategoryId,
   type CharacterPick,
   FIRST_AWARD_YEAR,
+  FORBIDDEN_TEXT_CHARS,
   type GamePick,
   IMAGE_ID_PATTERN,
   ISO_DATE_LENGTH,
@@ -44,16 +45,19 @@ function isPositiveInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0
 }
 
-/** Trimmed string within bounds, or null when it is not one. */
+/**
+ * Trimmed, NFC-normalized string within bounds and free of forbidden
+ * characters, or null when it is not one.
+ */
 function boundedString(value: unknown, maxLength: number): string | null {
   if (typeof value !== "string") {
     return null
   }
-  const trimmed = value.trim()
-  if (trimmed.length === 0 || trimmed.length > maxLength) {
+  const text = value.normalize("NFC").trim()
+  if (text.length === 0 || text.length > maxLength || FORBIDDEN_TEXT_CHARS.test(text)) {
     return null
   }
-  return trimmed
+  return text
 }
 
 /** Each entry a bounded string, at most maxItems of them; null when any of that fails. */
@@ -267,7 +271,7 @@ export function parseAwardListInput(value: unknown): ParseResult<AwardListInput>
 
   const ownerName = boundedString(value.ownerName, MAX_OWNER_NAME_LENGTH)
   if (ownerName === null) {
-    return fail(`ownerName must have 1 to ${MAX_OWNER_NAME_LENGTH} characters`)
+    return fail(`ownerName must have 1 to ${MAX_OWNER_NAME_LENGTH} characters, none of them invisible`)
   }
 
   const picks = parsePicks(value.picks)
