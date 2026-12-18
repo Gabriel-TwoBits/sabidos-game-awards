@@ -3,7 +3,7 @@
  * shape is the Messages type, so a key missing in English fails the typecheck.
  */
 
-import { type CategoryId, RATING_MAX } from "../../shared/awardList.ts"
+import { type CategoryId, MAX_CANDIDATES, RATING_MAX } from "../../shared/awardList.ts"
 
 /** The show's name, the same in every language. */
 export const SHOW_NAME = "Sabidos Game Awards"
@@ -164,6 +164,28 @@ const ptBR = {
     copyKey: "Copiar chave",
     keyCopied: "Chave copiada",
     seeList: "Ver minha lista",
+  },
+
+  candidates: {
+    title: "Candidatos",
+    intro:
+      "Os jogos que você zerou no ano. Todos concorrem em todas as categorias e aparecem primeiro na busca de cada uma.",
+    count: (count: number) => (count === 1 ? "1 jogo" : `${count} jogos`),
+    add: "Adicionar candidato",
+    remove: (name: string) => `Tirar ${name} dos candidatos`,
+    full: `Chegou ao limite de ${MAX_CANDIDATES} candidatos.`,
+    fromSheet: "Colar da planilha",
+    pasteLabel: "Jogos da planilha",
+    pasteHint:
+      "Na planilha, selecione as linhas do ano começando pela coluna do nome (até a do lançamento, se quiser acertar remakes), copie e cole aqui. Um nome por linha também serve.",
+    search: "Buscar na IGDB",
+    cancel: "Cancelar",
+    progress: (done: number, total: number) => `Buscando ${done} de ${total}…`,
+    nothingPasted: "Cole pelo menos um jogo.",
+    tooMany: (room: number) => `Cabem só mais ${room} candidatos. Cole menos jogos.`,
+    notFound: "Sem resultado na IGDB. Clique num nome para buscar à mão:",
+    dismiss: "Dispensar",
+    sheetName: (name: string) => `Na planilha: ${name}`,
   },
 
   password: {
@@ -353,6 +375,27 @@ const en: Messages = {
     copyKey: "Copy key",
     keyCopied: "Key copied",
     seeList: "See my list",
+  },
+
+  candidates: {
+    title: "Candidates",
+    intro: "The games you finished this year. Each one is up for every category and comes first in each category's search.",
+    count: (count) => (count === 1 ? "1 game" : `${count} games`),
+    add: "Add a candidate",
+    remove: (name) => `Remove ${name} from the candidates`,
+    full: `You reached the limit of ${MAX_CANDIDATES} candidates.`,
+    fromSheet: "Paste from a spreadsheet",
+    pasteLabel: "Games from the spreadsheet",
+    pasteHint:
+      "In the spreadsheet, select the year's rows starting at the name column (up to the release year, to tell remakes apart), copy them and paste here. One name per line works too.",
+    search: "Search IGDB",
+    cancel: "Cancel",
+    progress: (done, total) => `Searching ${done} of ${total}…`,
+    nothingPasted: "Paste at least one game.",
+    tooMany: (room) => `Only ${room} more candidates fit. Paste fewer games.`,
+    notFound: "No IGDB result. Click a name to search for it yourself:",
+    dismiss: "Dismiss",
+    sheetName: (name) => `In the spreadsheet: ${name}`,
   },
 
   password: {

@@ -11,7 +11,7 @@
     "build": "vite build",
     "start": "NODE_ENV=production node server/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test 'server/**/*.test.ts'",
+    "test": "node --test 'server/**/*.test.ts' 'client/src/**/*.test.ts'",
     "ship": "bash scripts/deploy.sh"
   },
   "packageManager": "pnpm@10.17.1",

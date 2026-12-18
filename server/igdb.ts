@@ -18,6 +18,7 @@ import {
   MAX_PLATFORM_LENGTH,
 } from "../shared/awardList.ts"
 import { HTTP_STATUS } from "../shared/http.ts"
+import { fold } from "../shared/text.ts"
 import { isPositiveInteger } from "./validation.ts"
 
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token"
@@ -182,11 +183,6 @@ function toCharacterOption(raw: unknown): CharacterOption | null {
     return null
   }
   return { igdbId: raw.id, name, mugShotImageId: imageIdOf(raw.mug_shot) }
-}
-
-/** Case- and accent-insensitive form, so "ragnarok" matches "Ragnarök". */
-function fold(text: string): string {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim()
 }
 
 /**

@@ -38,10 +38,12 @@ interface GamePickerProps {
   onChange: (game: GamePick | null) => void
   password: string
   onPasswordRejected: () => void
+  /** Starts with this search typed and the field focused, ready to choose. */
+  initialQuery?: string
 }
 
-export function GamePicker({ label, value, onChange, password, onPasswordRejected }: GamePickerProps) {
-  const [query, setQuery] = useState("")
+export function GamePicker({ label, value, onChange, password, onPasswordRejected, initialQuery = "" }: GamePickerProps) {
+  const [query, setQuery] = useState(initialQuery)
   const [results, setResults] = useState<GamePick[]>([])
   const [status, setStatus] = useState<SearchStatus | null>(null)
   const { t, formatDate } = useI18n()
@@ -131,6 +133,7 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
       optionKey={(game) => String(game.igdbId)}
       status={statusText(status, t)}
       inputRef={inputRef}
+      autoFocus={initialQuery.length > 0}
       onSelect={(game) => onChange(game)}
       renderOption={(game) => (
         <>

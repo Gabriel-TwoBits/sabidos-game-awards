@@ -7,13 +7,16 @@ import {
   type CharacterPick,
   FIRST_AWARD_YEAR,
   type GamePick,
+  MAX_CANDIDATES,
   MAX_OWNER_NAME_LENGTH,
   type Picks,
   currentYear,
 } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
+import { withCandidates } from "../candidates.ts"
 import { AwardCard } from "../components/AwardCard.tsx"
 import { BulbMeter } from "../components/BulbMeter.tsx"
+import { CandidatesEditor } from "../components/CandidatesEditor.tsx"
 import { CharacterPicker } from "../components/CharacterPicker.tsx"
 import { GamePicker } from "../components/GamePicker.tsx"
 import { PasswordGate } from "../components/PasswordGate.tsx"
@@ -216,6 +219,17 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
     setProblem(null)
   }
 
+  /** Functional: an import finishes long after the render that started it. */
+  function changeCandidates(change: (candidates: GamePick[]) => GamePick[]) {
+    setLoad((current) => {
+      if (current.state !== "ready") {
+        return current
+      }
+      return { ...current, form: { ...current.form, candidates: change(current.form.candidates) } }
+    })
+    setProblem(null)
+  }
+
   function setDraft(categoryId: CategoryId, draft: DraftPick | null) {
     const drafts = { ...form.drafts }
     if (draft === null) {
@@ -282,6 +296,14 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
               </select>
             </label>
           </div>
+
+          <CandidatesEditor
+            candidates={form.candidates}
+            onAdd={(games) => changeCandidates((candidates) => withCandidates(candidates, games).slice(0, MAX_CANDIDATES))}
+            onRemove={(igdbId) => changeCandidates((candidates) => candidates.filter((game) => game.igdbId !== igdbId))}
+            password={activePassword}
+            onPasswordRejected={forgetPassword}
+          />
 
           <ol>
             {CATEGORIES.map((category) => {

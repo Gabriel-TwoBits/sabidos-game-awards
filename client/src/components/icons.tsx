@@ -90,3 +90,13 @@ export function ListIcon() {
     </Icon>
   )
 }
+
+/** A cross, for removing an item from a list. */
+export function CloseIcon() {
+  return (
+    <Icon size={BUTTON_ICON_SIZE}>
+      <line x1="6" y1="6" x2="18" y2="18" />
+      <line x1="18" y1="6" x2="6" y2="18" />
+    </Icon>
+  )
+}
