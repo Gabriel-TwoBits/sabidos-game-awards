@@ -201,7 +201,11 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
         <BackLink to={`/lista/${awardList.id}`}>{t.ceremony.exit}</BackLink>
       </div>
 
-      <div className="relative z-[6] grid max-w-3xl justify-items-center gap-5" aria-live="polite">
+      {/* The candidates screen needs the room of every cover side by side. */}
+      <div
+        className={`relative z-[6] grid justify-items-center gap-5 ${phase.name === "candidates" ? "max-w-[80rem]" : "max-w-3xl"}`}
+        aria-live="polite"
+      >
         {phase.name === "curtain" && (
           <div className="grid justify-items-center gap-5">
             <p className="font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-none text-bulb italic">{t.common.showTitle(awardList.year)}</p>
@@ -226,12 +230,12 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
         )}
 
         {phase.name === "candidates" && (
-          <div className="ceremony-step grid w-[min(64rem,calc(100vw-3rem))] justify-items-center gap-8">
+          <div className="ceremony-step grid w-[min(80rem,calc(100vw-3rem))] justify-items-center gap-6">
             <h2 className="font-serif text-[clamp(2.5rem,7vw,5rem)] leading-none text-brass italic">
               {t.ceremony.candidatesTitle(awardList.year)}
             </h2>
             <div className="w-full">
-              <CandidateGrid candidates={awardList.candidates} winnerIds={winningGameIds(awardList.picks)} />
+              <CandidateGrid candidates={awardList.candidates} winnerIds={winningGameIds(awardList.picks)} compact />
             </div>
             <button type="button" className="button-primary button-large" onClick={advance} autoFocus>
               {t.ceremony.finish}
