@@ -12,6 +12,12 @@ browser's language.
   cover, release date, developer, platforms, genres and score. Hero and
   villain pick a game, then a character from it (IGDB's roster, or any typed
   name).
+- Each list can carry its **candidates**: the games the person finished that
+  year, every one of them up for every category. Pasting a column of game
+  names (say, from a spreadsheet of finished games) matches each name to its
+  best IGDB result, and names IGDB does not find are left to search by hand.
+  The candidates come first in each category's search, close the ceremony and
+  fill a section of the list page.
 - Viewing lists is public. Creating or editing one needs the group password.
 - Saving a new list shows an **edit key** (`XXXX-XXXX-XXXX`). The browser keeps
   it, and typing it at `/editar` reopens the list from any other device. Only a
