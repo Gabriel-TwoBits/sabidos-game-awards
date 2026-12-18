@@ -13,6 +13,7 @@ import {
   type GamePick,
   IMAGE_ID_PATTERN,
   ISO_DATE_LENGTH,
+  MAX_CANDIDATES,
   MAX_CHARACTER_NAME_LENGTH,
   MAX_DEVELOPER_LENGTH,
   MAX_GAME_NAME_LENGTH,
@@ -258,6 +259,30 @@ function parsePicks(value: unknown): ParseResult<Picks> {
   return { ok: true, value: picks }
 }
 
+function parseCandidates(value: unknown): ParseResult<GamePick[]> {
+  if (!Array.isArray(value)) {
+    return fail("candidates must be an array")
+  }
+  if (value.length > MAX_CANDIDATES) {
+    return fail(`at most ${MAX_CANDIDATES} candidates`)
+  }
+
+  const candidates: GamePick[] = []
+  const seen = new Set<number>()
+  for (const [index, rawGame] of value.entries()) {
+    const game = parseGame(rawGame)
+    if (!game.ok) {
+      return fail(`candidates[${index}]: ${game.error}`)
+    }
+    if (seen.has(game.value.igdbId)) {
+      return fail(`candidates[${index}]: game ${game.value.igdbId} is already a candidate`)
+    }
+    seen.add(game.value.igdbId)
+    candidates.push(game.value)
+  }
+  return { ok: true, value: candidates }
+}
+
 export function parseAwardListInput(value: unknown): ParseResult<AwardListInput> {
   if (!isRecord(value)) {
     return fail("body must be an object")
@@ -278,5 +303,10 @@ export function parseAwardListInput(value: unknown): ParseResult<AwardListInput>
     return picks
   }
 
-  return { ok: true, value: { year: year.value, ownerName, picks: picks.value } }
+  const candidates = parseCandidates(value.candidates)
+  if (!candidates.ok) {
+    return candidates
+  }
+
+  return { ok: true, value: { year: year.value, ownerName, picks: picks.value, candidates: candidates.value } }
 }

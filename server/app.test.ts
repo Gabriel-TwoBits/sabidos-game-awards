@@ -1,15 +1,15 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import type { AwardList, AwardListInput, GamePick } from "../shared/awardList.ts"
-import { currentYear } from "../shared/awardList.ts"
+import type { AwardList, AwardListInput, AwardListSummary, GamePick } from "../shared/awardList.ts"
+import { MAX_CANDIDATES, currentYear } from "../shared/awardList.ts"
 import { HTTP_STATUS } from "../shared/http.ts"
 import { MAX_AWARD_LISTS_PER_YEAR, createApp } from "./app.ts"
 import { openAwardListStore } from "./db.ts"
 import type { IgdbClient } from "./igdb.ts"
 
 const PASSWORD = "gorila"
-/** Past the server's body cap, which is in the tens of KiB. */
-const OVERSIZED_BODY_CHARS = 1_000_000
+/** Past the server's body cap of 1 MiB. */
+const OVERSIZED_BODY_CHARS = 2_000_000
 
 const SAMPLE_GAME: GamePick = {
   igdbId: 119133,
@@ -35,6 +35,7 @@ function sampleAwardList(overrides: Partial<AwardListInput> = {}): AwardListInpu
       goty: { game: SAMPLE_GAME, character: null },
       villain: { game: SAMPLE_GAME, character: { igdbId: 1, name: "Malenia", mugShotImageId: null } },
     },
+    candidates: [SAMPLE_GAME],
     ...overrides,
   }
 }
@@ -109,11 +110,62 @@ describe("award lists", () => {
     assert.match(editKey, /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
 
     const response = await app.request(`/api/lists?year=${currentYear()}`)
-    const body = (await response.json()) as { awardLists: AwardList[] }
+    const body = (await response.json()) as { awardLists: AwardListSummary[] }
     assert.deepEqual(
       body.awardLists.map((listed) => listed.id),
       [awardList.id],
     )
+  })
+
+  it("keeps the candidates with the list, but not in the year listing", async () => {
+    const app = setup()
+    const { awardList } = await createAwardList(app)
+
+    const single = await app.request(`/api/lists/${awardList.id}`)
+    const { awardList: stored } = (await single.json()) as { awardList: AwardList }
+    assert.deepEqual(stored.candidates, [SAMPLE_GAME])
+
+    const year = await app.request(`/api/lists?year=${currentYear()}`)
+    const { awardLists } = (await year.json()) as { awardLists: Record<string, unknown>[] }
+    assert.equal(awardLists[0]?.candidates, undefined)
+  })
+
+  it("rejects a list without its candidates field", async () => {
+    const { candidates: _omitted, ...withoutCandidates } = sampleAwardList()
+    const response = await setup().request(
+      "/api/lists",
+      jsonRequest("POST", withoutCandidates, { "X-Group-Password": PASSWORD }),
+    )
+    assert.equal(response.status, HTTP_STATUS.badRequest)
+  })
+
+  it("rejects the same game twice among the candidates", async () => {
+    const response = await setup().request(
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ candidates: [SAMPLE_GAME, SAMPLE_GAME] }), {
+        "X-Group-Password": PASSWORD,
+      }),
+    )
+    assert.equal(response.status, HTTP_STATUS.badRequest)
+  })
+
+  it("accepts candidates up to the cap and no more", async () => {
+    const app = setup()
+    const candidates = Array.from({ length: MAX_CANDIDATES + 1 }, (_, index) => ({ ...SAMPLE_GAME, igdbId: index + 1 }))
+
+    const atCap = await app.request(
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ candidates: candidates.slice(0, MAX_CANDIDATES) }), {
+        "X-Group-Password": PASSWORD,
+      }),
+    )
+    assert.equal(atCap.status, HTTP_STATUS.created)
+
+    const overCap = await app.request(
+      "/api/lists",
+      jsonRequest("POST", sampleAwardList({ candidates }), { "X-Group-Password": PASSWORD }),
+    )
+    assert.equal(overCap.status, HTTP_STATUS.badRequest)
   })
 
   it("updates only with the right edit key", async () => {

@@ -43,8 +43,11 @@ const PASSWORD_FAILURE_WINDOW_MS = 15 * MS_PER_MINUTE
 export const MAX_AWARD_LISTS_PER_YEAR = 100
 
 const BYTES_PER_KIB = 1024
-/** A full ten-category award list is about 40 KiB of JSON. */
-const MAX_REQUEST_BODY_BYTES = 64 * BYTES_PER_KIB
+/**
+ * A game at the bounds validation allows is about 4 KiB of JSON, so ten picks
+ * and MAX_CANDIDATES candidates stay under 700 KiB.
+ */
+const MAX_REQUEST_BODY_BYTES = 1024 * BYTES_PER_KIB
 
 export interface AppDeps {
   store: AwardListStore

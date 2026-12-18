@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { type AwardList, CATEGORIES, FIRST_AWARD_YEAR, currentYear } from "../../../shared/awardList.ts"
+import { type AwardListSummary, CATEGORIES, FIRST_AWARD_YEAR, currentYear } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
 import sabidosUrl from "../assets/sabidos.webp"
 import { Cover } from "../components/Cover.tsx"
@@ -13,7 +13,7 @@ import { pickDisplay } from "../picks.ts"
 import { Link } from "../router.tsx"
 import { hasStoredSecrets, storedEditKey } from "../storage.ts"
 
-type Load = { state: "loading" } | { state: "ready"; awardLists: AwardList[] } | { state: "failed"; error: unknown }
+type Load = { state: "loading" } | { state: "ready"; awardLists: AwardListSummary[] } | { state: "failed"; error: unknown }
 
 /** "people" lists each friend's poster; "categories" lines up everyone's winner per category. */
 type View = "people" | "categories"
@@ -46,10 +46,10 @@ function listCountCaption(load: Load, t: Messages): string {
 }
 
 interface ChooseProps {
-  onChoose: (awardList: AwardList) => void
+  onChoose: (awardList: AwardListSummary) => void
 }
 
-function Poster({ awardList, onChoose }: ChooseProps & { awardList: AwardList }) {
+function Poster({ awardList, onChoose }: ChooseProps & { awardList: AwardListSummary }) {
   const { t } = useI18n()
   const headline = awardList.picks[HEADLINE_CATEGORY.id]
   const others = OTHER_CATEGORIES.flatMap((category) => {
@@ -88,7 +88,7 @@ function Poster({ awardList, onChoose }: ChooseProps & { awardList: AwardList })
 }
 
 /** Every friend's winner for each category, side by side. */
-function CategoryMural({ awardLists, onChoose }: ChooseProps & { awardLists: AwardList[] }) {
+function CategoryMural({ awardLists, onChoose }: ChooseProps & { awardLists: AwardListSummary[] }) {
   const { t } = useI18n()
   return (
     <div className="grid gap-12">
@@ -131,7 +131,7 @@ export function YearPage({ year }: { year: number }) {
   const [load, setLoad] = useState<Load>({ state: "loading" })
   const [years, setYears] = useState<number[]>([])
   const [view, setView] = useState<View>("people")
-  const [chosen, setChosen] = useState<AwardList | null>(null)
+  const [chosen, setChosen] = useState<AwardListSummary | null>(null)
   const [holdsSecrets, setHoldsSecrets] = useState(hasStoredSecrets)
   const [forgetting, setForgetting] = useState(false)
   const { t } = useI18n()

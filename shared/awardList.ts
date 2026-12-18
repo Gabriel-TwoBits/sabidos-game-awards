@@ -91,10 +91,15 @@ export interface Pick {
 
 export type Picks = Partial<Record<CategoryId, Pick>>
 
+/** Far more games than anyone finishes in a year. */
+export const MAX_CANDIDATES = 150
+
 export interface AwardListInput {
   year: number
   ownerName: string
   picks: Picks
+  /** The games the owner finished that year, each one up for every category. */
+  candidates: GamePick[]
 }
 
 export interface AwardList extends AwardListInput {
@@ -102,6 +107,9 @@ export interface AwardList extends AwardListInput {
   createdAt: string
   updatedAt: string
 }
+
+/** An award list without its candidates, as the year listing returns it. */
+export type AwardListSummary = Omit<AwardList, "candidates">
 
 /** IGDB character as the character search returns it. */
 export interface CharacterOption {

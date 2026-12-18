@@ -1,5 +1,5 @@
 import { HTTP_STATUS } from "../../shared/http.ts"
-import type { AwardList, AwardListInput, CharacterOption, GamePick } from "../../shared/awardList.ts"
+import type { AwardList, AwardListInput, AwardListSummary, CharacterOption, GamePick } from "../../shared/awardList.ts"
 import type { Messages } from "./messages.ts"
 
 /** Error codes the server answers with, plus `network` for a request that never got one. */
@@ -151,8 +151,8 @@ export const api = {
     return body.years
   },
 
-  async awardListsOfYear(year: number): Promise<AwardList[]> {
-    const body = await request<{ awardLists: AwardList[] }>(`/api/lists?year=${year}`)
+  async awardListsOfYear(year: number): Promise<AwardListSummary[]> {
+    const body = await request<{ awardLists: AwardListSummary[] }>(`/api/lists?year=${year}`)
     return body.awardLists
   },
 

@@ -38,6 +38,7 @@ interface FormState {
   year: number
   ownerName: string
   drafts: Drafts
+  candidates: GamePick[]
 }
 
 type Load =
@@ -78,7 +79,7 @@ function toInput(form: FormState): AwardListInput {
     }
     picks[category.id] = { game: draft.game, character: draft.character }
   }
-  return { year: form.year, ownerName: form.ownerName.trim(), picks }
+  return { year: form.year, ownerName: form.ownerName.trim(), picks, candidates: form.candidates }
 }
 
 /** Why the form cannot be saved yet, or null when it can. */
@@ -128,7 +129,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
 
   useEffect(() => {
     if (mode.kind === "new") {
-      setLoad({ state: "ready", form: { year: mode.year, ownerName: "", drafts: {} }, editKey: null })
+      setLoad({ state: "ready", form: { year: mode.year, ownerName: "", drafts: {}, candidates: [] }, editKey: null })
       return
     }
 
@@ -145,7 +146,12 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
         if (!cancelled) {
           setLoad({
             state: "ready",
-            form: { year: awardList.year, ownerName: awardList.ownerName, drafts: { ...awardList.picks } },
+            form: {
+              year: awardList.year,
+              ownerName: awardList.ownerName,
+              drafts: { ...awardList.picks },
+              candidates: awardList.candidates,
+            },
             editKey,
           })
         }
