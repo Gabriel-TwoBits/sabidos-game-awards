@@ -1,4 +1,4 @@
-import type { GamePick, Pick } from "../../shared/awardList.ts"
+import type { GamePick, Pick, Picks } from "../../shared/awardList.ts"
 
 export interface PickDisplay {
   imageId: string | null
@@ -17,6 +17,11 @@ export function pickDisplay(pick: Pick): PickDisplay {
     title: pick.character.name,
     source: pick.game.name,
   }
+}
+
+/** IGDB ids of the games that won a category, a character's game included. */
+export function winningGameIds(picks: Picks): Set<number> {
+  return new Set(Object.values(picks).map((pick) => pick.game.igdbId))
 }
 
 /** Parsed as UTC: the stored date is a calendar day, not an instant in the reader's zone. */

@@ -1,17 +1,19 @@
 /**
  * A friend's list presented as an award show: the curtains open, and each
  * category's envelope is opened by hand, saving Game of the Year for last.
- * Meant to be put on screen in a call or a stream.
+ * Every candidate is shown together at the end, since each one ran in every
+ * category. Meant to be put on screen in a call or a stream.
  */
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useState } from "react"
 import { type AwardList, CATEGORIES, type Pick, imageUrl } from "../../../shared/awardList.ts"
 import { api, errorMessage } from "../api.ts"
 import { BackLink } from "../components/BackLink.tsx"
+import { CandidateGrid } from "../components/CandidateGrid.tsx"
 import { Cover } from "../components/Cover.tsx"
 import { useI18n } from "../i18n.tsx"
 import type { Messages } from "../messages.ts"
-import { gameFacts, pickDisplay } from "../picks.ts"
+import { gameFacts, pickDisplay, winningGameIds } from "../picks.ts"
 import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
 import { Link } from "../router.tsx"
 
@@ -32,6 +34,7 @@ interface Step {
 type Phase =
   | { name: "curtain" }
   | { name: "envelope"; step: number; revealed: boolean }
+  | { name: "candidates" }
   | { name: "finale" }
 
 type Load = { state: "loading" } | { state: "ready"; awardList: AwardList } | { state: "failed"; error: unknown }
@@ -124,20 +127,27 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
   }, [awardListId])
 
   const steps = useMemo(() => (load.state === "ready" ? ceremonySteps(load.awardList) : []), [load])
+  const hasCandidates = load.state === "ready" && load.awardList.candidates.length > 0
 
-  /** One press moves the show forward: open the curtains, open the envelope, next category. */
+  /**
+   * One press moves the show forward: open the curtains, open the envelope,
+   * next category, and after the last one the candidates, when there are any.
+   */
   const advance = useCallback(() => {
+    const afterEnvelopes: Phase = hasCandidates ? { name: "candidates" } : { name: "finale" }
     setPhase((current) => {
       switch (current.name) {
         case "curtain":
-          return steps.length === 0 ? { name: "finale" } : { name: "envelope", step: 0, revealed: false }
+          return steps.length === 0 ? afterEnvelopes : { name: "envelope", step: 0, revealed: false }
         case "envelope": {
           if (!current.revealed) {
             return { ...current, revealed: true }
           }
           const next = current.step + 1
-          return next < steps.length ? { name: "envelope", step: next, revealed: false } : { name: "finale" }
+          return next < steps.length ? { name: "envelope", step: next, revealed: false } : afterEnvelopes
         }
+        case "candidates":
+          return { name: "finale" }
         case "finale":
           return current
         default: {
@@ -146,7 +156,7 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
         }
       }
     })
-  }, [steps.length])
+  }, [steps.length, hasCandidates])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -210,8 +220,23 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
             total={steps.length}
             revealed={phase.revealed}
             isLast={phase.step === steps.length - 1}
+            hasCandidates={hasCandidates}
             onAdvance={advance}
           />
+        )}
+
+        {phase.name === "candidates" && (
+          <div className="ceremony-step grid w-[min(64rem,calc(100vw-3rem))] justify-items-center gap-8">
+            <h2 className="font-serif text-[clamp(2.5rem,7vw,5rem)] leading-none text-brass italic">
+              {t.ceremony.candidatesTitle(awardList.year)}
+            </h2>
+            <div className="w-full">
+              <CandidateGrid candidates={awardList.candidates} winnerIds={winningGameIds(awardList.picks)} />
+            </div>
+            <button type="button" className="button-primary button-large" onClick={advance} autoFocus>
+              {t.ceremony.finish}
+            </button>
+          </div>
         )}
 
         {phase.name === "finale" && (
@@ -239,10 +264,14 @@ interface CeremonyStepProps {
   total: number
   revealed: boolean
   isLast: boolean
+  hasCandidates: boolean
   onAdvance: () => void
 }
 
-function nextLabel(isLast: boolean, nextIsHeadline: boolean, t: Messages): string {
+function nextLabel(isLast: boolean, nextIsHeadline: boolean, hasCandidates: boolean, t: Messages): string {
+  if (isLast && hasCandidates) {
+    return t.ceremony.toCandidates
+  }
   if (isLast) {
     return t.ceremony.finish
   }
@@ -252,7 +281,7 @@ function nextLabel(isLast: boolean, nextIsHeadline: boolean, t: Messages): strin
   return t.ceremony.next
 }
 
-function CeremonyStep({ step, position, total, revealed, isLast, onAdvance }: CeremonyStepProps) {
+function CeremonyStep({ step, position, total, revealed, isLast, hasCandidates, onAdvance }: CeremonyStepProps) {
   const { t } = useI18n()
   if (step === undefined) {
     throw new Error(`Ceremony step ${position} of ${total} does not exist`)
@@ -273,7 +302,7 @@ function CeremonyStep({ step, position, total, revealed, isLast, onAdvance }: Ce
         <>
           <Reveal step={step} isFinale={isHeadline} />
           <button type="button" className="button-primary button-large" onClick={onAdvance} autoFocus>
-            {nextLabel(isLast, nextIsHeadline, t)}
+            {nextLabel(isLast, nextIsHeadline, hasCandidates, t)}
           </button>
         </>
       ) : (

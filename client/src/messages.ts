@@ -187,6 +187,10 @@ const ptBR = {
     dismiss: "Dispensar",
     sheetName: (name: string) => `Na planilha: ${name}`,
     tag: "Candidato",
+    winner: "Premiado",
+    listTitle: "Os candidatos",
+    listIntro: (owner: string, year: number) =>
+      `Os jogos que ${owner} zerou em ${year}, todos concorrendo em todas as categorias.`,
   },
 
   password: {
@@ -239,6 +243,8 @@ const ptBR = {
     next: "Próxima categoria",
     toHeadline: "Para o Jogo do Ano",
     finish: "Encerrar a cerimônia",
+    toCandidates: "Ver todos os candidatos",
+    candidatesTitle: (year: number) => `Os candidatos de ${year}`,
     endTitle: "Fim da noite",
     thanks: (name: string) => `Obrigado, ${name}`,
     seeList: "Ver a lista",
@@ -398,6 +404,9 @@ const en: Messages = {
     dismiss: "Dismiss",
     sheetName: (name) => `In the spreadsheet: ${name}`,
     tag: "Candidate",
+    winner: "Award winner",
+    listTitle: "The candidates",
+    listIntro: (owner, year) => `The games ${owner} finished in ${year}, each one up for every category.`,
   },
 
   password: {
@@ -450,6 +459,8 @@ const en: Messages = {
     next: "Next category",
     toHeadline: "On to Game of the Year",
     finish: "End the ceremony",
+    toCandidates: "See every candidate",
+    candidatesTitle: (year) => `The candidates of ${year}`,
     endTitle: "That's the night",
     thanks: (name) => `Thank you, ${name}`,
     seeList: "See the list",

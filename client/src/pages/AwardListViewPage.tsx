@@ -3,13 +3,14 @@ import { type AwardList, CATEGORIES, type Pick } from "../../../shared/awardList
 import { api, errorMessage } from "../api.ts"
 import { AwardCard } from "../components/AwardCard.tsx"
 import { BackLink } from "../components/BackLink.tsx"
+import { CandidateGrid } from "../components/CandidateGrid.tsx"
 import { Cover } from "../components/Cover.tsx"
 import { GameFacts } from "../components/GameFacts.tsx"
 import { ShareDialog } from "../components/ShareDialog.tsx"
 import { PlayIcon, ShareIcon } from "../components/icons.tsx"
 import { useI18n } from "../i18n.tsx"
 import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
-import { pickDisplay } from "../picks.ts"
+import { pickDisplay, winningGameIds } from "../picks.ts"
 import { Link } from "../router.tsx"
 import { storedEditKey } from "../storage.ts"
 
@@ -168,6 +169,18 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
           <CategoryRow key={category.id} category={category} pick={awardList.picks[category.id]} />
         ))}
       </ol>
+
+      {awardList.candidates.length > 0 && (
+        <section className="mt-8 grid gap-6 border-t border-velvet pt-10" aria-labelledby="candidates-title">
+          <div className="grid gap-2">
+            <h2 id="candidates-title" className="font-serif text-[2rem] leading-none text-brass italic">
+              {t.candidates.listTitle}
+            </h2>
+            <p className="text-fog">{t.candidates.listIntro(awardList.ownerName, awardList.year)}</p>
+          </div>
+          <CandidateGrid candidates={awardList.candidates} winnerIds={winningGameIds(awardList.picks)} />
+        </section>
+      )}
 
       {sharing && (
         <>
