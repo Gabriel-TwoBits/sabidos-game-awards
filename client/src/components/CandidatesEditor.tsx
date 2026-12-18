@@ -89,7 +89,8 @@ export function CandidatesEditor({ candidates, onAdd, onRemove, password, onPass
           onPasswordRejected()
           return
         }
-        // TRADEOFF: a failed search reads as "no result"; the person searches it by hand.
+        // TRADEOFF: a failed search reads as "no result" and is searched by hand;
+        // a list of its own would tell IGDB outages from games IGDB lacks.
         console.warn(`IGDB search for "${name}" failed`, error)
         missing.push(name)
       }
@@ -219,7 +220,7 @@ export function CandidatesEditor({ candidates, onAdd, onRemove, password, onPass
             }}
           />
 
-          {pasteOpen ? (
+          {pasteOpen && (
             <div className="grid gap-3">
               <label className={FIELD}>
                 <span className={FIELD_LABEL}>{t.candidates.pasteLabel}</span>
@@ -236,11 +237,12 @@ export function CandidatesEditor({ candidates, onAdd, onRemove, password, onPass
                 <span className="text-sm text-fog">{t.candidates.pasteHint}</span>
               </label>
               <div className="flex flex-wrap items-center gap-3">
-                {progress === null ? (
+                {progress === null && (
                   <button type="button" className="button-primary" onClick={importPaste}>
                     {t.candidates.search}
                   </button>
-                ) : (
+                )}
+                {progress !== null && (
                   <span className="text-fog tabular-nums" role="status">
                     {t.candidates.progress(progress.done, progress.total)}
                   </span>
@@ -263,7 +265,8 @@ export function CandidatesEditor({ candidates, onAdd, onRemove, password, onPass
                 )}
               </div>
             </div>
-          ) : (
+          )}
+          {!pasteOpen && (
             <button type="button" className="button-quiet justify-self-start" onClick={() => setPasteOpen(true)}>
               {t.candidates.fromSheet}
             </button>
