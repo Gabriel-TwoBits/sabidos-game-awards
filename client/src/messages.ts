@@ -176,8 +176,7 @@ const ptBR = {
     full: `Chegou ao limite de ${MAX_CANDIDATES} candidatos.`,
     fromSheet: "Colar da planilha",
     pasteLabel: "Jogos da planilha",
-    pasteHint:
-      "Na planilha, selecione as linhas do ano começando pela coluna do nome (até a do lançamento, se quiser acertar remakes), copie e cole aqui. Um nome por linha também serve.",
+    pasteHint: "Na planilha, selecione os nomes dos jogos do ano na coluna de nomes, copie e cole aqui: um jogo por linha.",
     search: "Buscar na IGDB",
     cancel: "Cancelar",
     progress: (done: number, total: number) => `Buscando ${done} de ${total}…`,
@@ -393,8 +392,7 @@ const en: Messages = {
     full: `You reached the limit of ${MAX_CANDIDATES} candidates.`,
     fromSheet: "Paste from a spreadsheet",
     pasteLabel: "Games from the spreadsheet",
-    pasteHint:
-      "In the spreadsheet, select the year's rows starting at the name column (up to the release year, to tell remakes apart), copy them and paste here. One name per line works too.",
+    pasteHint: "In the spreadsheet, select the year's games in the name column, copy them and paste here: one game per line.",
     search: "Search IGDB",
     cancel: "Cancel",
     progress: (done, total) => `Searching ${done} of ${total}…`,

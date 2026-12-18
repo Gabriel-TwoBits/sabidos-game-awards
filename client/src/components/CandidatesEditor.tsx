@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { type GamePick, MAX_CANDIDATES } from "../../../shared/awardList.ts"
 import { ApiError, api } from "../api.ts"
-import { bestMatch, parseSheetPaste, sameName } from "../candidates.ts"
+import { parsePastedNames, sameName } from "../candidates.ts"
 import { useI18n } from "../i18n.tsx"
 import { FIELD, FIELD_LABEL, FORM_ERROR } from "../layout.ts"
 import { gameFacts } from "../picks.ts"
@@ -51,12 +51,12 @@ export function CandidatesEditor({ candidates, onAdd, onRemove, password, onPass
 
   /** One search at a time: IGDB answers four requests a second at most. */
   async function importPaste() {
-    const sheetGames = parseSheetPaste(pasteText)
-    if (sheetGames.length === 0) {
+    const names = parsePastedNames(pasteText)
+    if (names.length === 0) {
       setProblem({ kind: "nothing-pasted" })
       return
     }
-    if (sheetGames.length > room) {
+    if (names.length > room) {
       setProblem({ kind: "too-many", room })
       return
     }
@@ -64,20 +64,21 @@ export function CandidatesEditor({ candidates, onAdd, onRemove, password, onPass
     const controller = new AbortController()
     importRef.current = controller
     setProblem(null)
-    setProgress({ done: 0, total: sheetGames.length })
+    setProgress({ done: 0, total: names.length })
 
     const found: GamePick[] = []
     const missing: string[] = []
     const renamed = new Map(sheetNames)
-    for (const [index, sheetGame] of sheetGames.entries()) {
+    for (const [index, name] of names.entries()) {
       try {
-        const match = bestMatch(await api.searchGames(sheetGame.name, password, controller.signal), sheetGame)
-        if (match === null) {
-          missing.push(sheetGame.name)
+        // Exact names come first in the results, so the first one is the best guess.
+        const [match] = await api.searchGames(name, password, controller.signal)
+        if (match === undefined) {
+          missing.push(name)
         } else {
           found.push(match)
-          if (!sameName(match, sheetGame.name)) {
-            renamed.set(match.igdbId, sheetGame.name)
+          if (!sameName(match, name)) {
+            renamed.set(match.igdbId, name)
           }
         }
       } catch (error) {
@@ -89,10 +90,10 @@ export function CandidatesEditor({ candidates, onAdd, onRemove, password, onPass
           return
         }
         // TRADEOFF: a failed search reads as "no result"; the person searches it by hand.
-        console.warn(`IGDB search for "${sheetGame.name}" failed`, error)
-        missing.push(sheetGame.name)
+        console.warn(`IGDB search for "${name}" failed`, error)
+        missing.push(name)
       }
-      setProgress({ done: index + 1, total: sheetGames.length })
+      setProgress({ done: index + 1, total: names.length })
     }
 
     importRef.current = null
