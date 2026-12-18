@@ -186,6 +186,7 @@ const ptBR = {
     notFound: "Sem resultado na IGDB. Clique num nome para buscar à mão:",
     dismiss: "Dispensar",
     sheetName: (name: string) => `Na planilha: ${name}`,
+    tag: "Candidato",
   },
 
   password: {
@@ -396,6 +397,7 @@ const en: Messages = {
     notFound: "No IGDB result. Click a name to search for it yourself:",
     dismiss: "Dismiss",
     sheetName: (name) => `In the spreadsheet: ${name}`,
+    tag: "Candidate",
   },
 
   password: {

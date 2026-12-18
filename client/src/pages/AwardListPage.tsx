@@ -323,6 +323,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
                       value={draft?.game ?? null}
                       password={activePassword}
                       onPasswordRejected={forgetPassword}
+                      suggestions={form.candidates}
                       onChange={(game) => setDraft(category.id, game === null ? null : { game, character: null })}
                     />
                     {category.kind === "character" && draft !== null && (

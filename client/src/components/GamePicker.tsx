@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { GamePick } from "../../../shared/awardList.ts"
+import { fold } from "../../../shared/text.ts"
 import { ApiError, api, errorMessage } from "../api.ts"
 import { useI18n } from "../i18n.tsx"
 import type { Messages } from "../messages.ts"
@@ -40,9 +41,21 @@ interface GamePickerProps {
   onPasswordRejected: () => void
   /** Starts with this search typed and the field focused, ready to choose. */
   initialQuery?: string
+  /** Offered before any search, then those whose name holds the query, ahead of IGDB's results. */
+  suggestions?: readonly GamePick[]
 }
 
-export function GamePicker({ label, value, onChange, password, onPasswordRejected, initialQuery = "" }: GamePickerProps) {
+const NO_SUGGESTIONS: readonly GamePick[] = []
+
+export function GamePicker({
+  label,
+  value,
+  onChange,
+  password,
+  onPasswordRejected,
+  initialQuery = "",
+  suggestions = NO_SUGGESTIONS,
+}: GamePickerProps) {
   const [query, setQuery] = useState(initialQuery)
   const [results, setResults] = useState<GamePick[]>([])
   const [status, setStatus] = useState<SearchStatus | null>(null)
@@ -85,6 +98,15 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
       controller.abort()
     }
   }, [query, password, onPasswordRejected])
+
+  const suggested = useMemo(() => {
+    const wanted = fold(query)
+    return suggestions.filter((game) => fold(game.name).includes(wanted))
+  }, [suggestions, query])
+  const suggestedIds = new Set(suggested.map((game) => game.igdbId))
+  const options = [...suggested, ...results.filter((game) => !suggestedIds.has(game.igdbId))]
+  // A suggestion matching the query is a result too: "no game found" would contradict it.
+  const shownStatus = status?.state === "empty" && suggested.length > 0 ? null : status
 
   useEffect(() => {
     if (value === null && focusSearch) {
@@ -129,9 +151,9 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
       placeholder={t.form.gamePlaceholder}
       query={query}
       onQueryChange={setQuery}
-      options={results}
+      options={options}
       optionKey={(game) => String(game.igdbId)}
-      status={statusText(status, t)}
+      status={statusText(shownStatus, t)}
       inputRef={inputRef}
       autoFocus={initialQuery.length > 0}
       onSelect={(game) => onChange(game)}
@@ -139,7 +161,12 @@ export function GamePicker({ label, value, onChange, password, onPasswordRejecte
         <>
           <Cover imageId={game.coverImageId} size="cover_small" title={game.name} className="h-14 w-10 flex-none rounded-sm" />
           <span className="grid leading-snug">
-            <span className="font-semibold">{game.name}</span>
+            <span className="font-semibold">
+              {game.name}
+              {suggestedIds.has(game.igdbId) && (
+                <span className="ml-2 text-[0.75rem] font-normal tracking-wide text-brass uppercase">{t.candidates.tag}</span>
+              )}
+            </span>
             <span className="text-[0.8125rem] text-fog">{gameFacts(game)}</span>
             {game.platforms.length > 0 && <span className="text-[0.8125rem] text-fog">{game.platforms.join(", ")}</span>}
           </span>
