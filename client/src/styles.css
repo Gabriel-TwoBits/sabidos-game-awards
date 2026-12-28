@@ -218,7 +218,7 @@
 
   .hosts {
     width: var(--hosts-width);
-    /* The cutout's own pixel size, so the space is held before it loads. */
+    /* The cutout's own proportions, so the space is held before it loads. */
     aspect-ratio: 892 / 926;
     margin-bottom: calc(var(--hosts-width) * -0.33);
     pointer-events: none;
