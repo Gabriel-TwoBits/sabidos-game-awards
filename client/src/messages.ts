@@ -104,6 +104,8 @@ const ptBR = {
     byCategory: "Por categoria",
     noGoty: "Sem Jogo do Ano",
     nobodyPicked: "Ninguém escolheu um vencedor aqui ainda.",
+    archivedTitle: "Suas listas arquivadas",
+    archivedIntro: "Só você vê estas listas, neste navegador ou com a chave de edição.",
     otherYears: "Outros anos",
     otherYearsLabel: "Outros anos com listas",
   },
@@ -164,6 +166,19 @@ const ptBR = {
     copyKey: "Copiar chave",
     keyCopied: "Chave copiada",
     seeList: "Ver minha lista",
+  },
+
+  manage: {
+    archive: "Arquivar lista",
+    unarchive: "Desarquivar lista",
+    archivedNote: "Lista arquivada: só você consegue ver.",
+    alreadyPublic: (year: number) => `Você já tem uma lista de ${year} aparecendo. Arquive ou exclua a outra antes.`,
+    delete: "Excluir lista",
+    deleteTitle: "Excluir esta lista?",
+    deleteExplanation:
+      "Ela some do site para todo mundo, inclusive para você, e não dá para desfazer. Para só esconder dos outros, arquive.",
+    cancel: "Cancelar",
+    confirmDelete: "Excluir de vez",
   },
 
   candidates: {
@@ -321,6 +336,8 @@ const en: Messages = {
     byCategory: "By category",
     noGoty: "No Game of the Year",
     nobodyPicked: "Nobody has picked a winner here yet.",
+    archivedTitle: "Your archived lists",
+    archivedIntro: "Only you see these lists, in this browser or with the edit key.",
     otherYears: "Other years",
     otherYearsLabel: "Other years with lists",
   },
@@ -381,6 +398,19 @@ const en: Messages = {
     copyKey: "Copy key",
     keyCopied: "Key copied",
     seeList: "See my list",
+  },
+
+  manage: {
+    archive: "Archive list",
+    unarchive: "Unarchive list",
+    archivedNote: "Archived list: only you can see it.",
+    alreadyPublic: (year) => `You already have a ${year} list showing. Archive or delete the other one first.`,
+    delete: "Delete list",
+    deleteTitle: "Delete this list?",
+    deleteExplanation:
+      "It leaves the site for everyone, you included, and cannot be undone. To only hide it from others, archive it.",
+    cancel: "Cancel",
+    confirmDelete: "Delete for good",
   },
 
   candidates: {

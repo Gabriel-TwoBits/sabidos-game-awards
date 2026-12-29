@@ -16,6 +16,7 @@ import type { Messages } from "../messages.ts"
 import { gameFacts, pickDisplay, winningGameIds } from "../picks.ts"
 import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
 import { Link } from "../router.tsx"
+import { storedEditKey } from "../storage.ts"
 
 const [HEADLINE_CATEGORY, ...OTHER_CATEGORIES] = CATEGORIES
 
@@ -109,7 +110,7 @@ export function CeremonyPage({ awardListId }: { awardListId: string }) {
   useEffect(() => {
     let cancelled = false
     api
-      .awardList(awardListId)
+      .awardList(awardListId, storedEditKey(awardListId))
       .then((awardList) => {
         if (!cancelled) {
           preloadImages(ceremonySteps(awardList))

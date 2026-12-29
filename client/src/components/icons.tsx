@@ -91,6 +91,17 @@ export function ListIcon() {
   )
 }
 
+/** A lidded box, for archived lists. */
+export function ArchiveIcon() {
+  return (
+    <Icon size={BUTTON_ICON_SIZE}>
+      <rect x="3" y="4" width="18" height="5" rx="1" />
+      <path d="M5 9v10h14V9" />
+      <line x1="10" y1="13" x2="14" y2="13" />
+    </Icon>
+  )
+}
+
 /** A cross, for removing an item from a list. */
 export function CloseIcon() {
   return (

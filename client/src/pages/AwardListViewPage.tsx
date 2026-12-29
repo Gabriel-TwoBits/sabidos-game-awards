@@ -7,7 +7,7 @@ import { CandidateGrid } from "../components/CandidateGrid.tsx"
 import { Cover } from "../components/Cover.tsx"
 import { GameFacts } from "../components/GameFacts.tsx"
 import { ShareDialog } from "../components/ShareDialog.tsx"
-import { PlayIcon, ShareIcon } from "../components/icons.tsx"
+import { ArchiveIcon, PlayIcon, ShareIcon } from "../components/icons.tsx"
 import { useI18n } from "../i18n.tsx"
 import { FORM_ERROR, PAGE_NARROW } from "../layout.ts"
 import { pickDisplay, winningGameIds } from "../picks.ts"
@@ -101,7 +101,7 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
     let cancelled = false
     setLoad({ state: "loading" })
     api
-      .awardList(awardListId)
+      .awardList(awardListId, storedEditKey(awardListId))
       .then((awardList) => {
         if (!cancelled) {
           setLoad({ state: "ready", awardList })
@@ -145,6 +145,12 @@ export function AwardListViewPage({ awardListId }: { awardListId: string }) {
         <h1 className="text-[clamp(3rem,10vw,6rem)] leading-[0.9] font-extrabold [font-stretch:85%]">
           {awardList.ownerName}
         </h1>
+        {awardList.archivedAt !== null && (
+          <p className="flex items-center gap-2 text-fog">
+            <ArchiveIcon />
+            {t.manage.archivedNote}
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap gap-3">
           <button type="button" className="button-primary" onClick={() => setSharing(true)}>
             <ShareIcon />

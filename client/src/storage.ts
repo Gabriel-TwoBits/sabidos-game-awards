@@ -67,6 +67,19 @@ export function storeEditKey(awardListId: string, key: string): void {
   write(EDIT_KEYS_KEY, JSON.stringify({ ...editKeys(), [awardListId]: key }))
 }
 
+export function forgetEditKey(awardListId: string): void {
+  const { [awardListId]: _forgotten, ...others } = editKeys()
+  write(EDIT_KEYS_KEY, JSON.stringify(others))
+}
+
+/**
+ * Every key held here, safe to send in a header. Keys are kept as typed, and
+ * the server ignores the spacing this strips.
+ */
+export function storedEditKeys(): string[] {
+  return Object.values(editKeys()).map((key) => key.replace(/[^\w-]/g, ""))
+}
+
 /** Whether this browser holds anything that grants writing: the password or an edit key. */
 export function hasStoredSecrets(): boolean {
   return storedPassword() !== null || Object.keys(editKeys()).length > 0

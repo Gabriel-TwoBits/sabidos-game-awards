@@ -18,14 +18,17 @@ import { AwardCard } from "../components/AwardCard.tsx"
 import { BulbMeter } from "../components/BulbMeter.tsx"
 import { CandidatesEditor } from "../components/CandidatesEditor.tsx"
 import { CharacterPicker } from "../components/CharacterPicker.tsx"
+import { DeleteListDialog } from "../components/DeleteListDialog.tsx"
 import { GamePicker } from "../components/GamePicker.tsx"
 import { PasswordGate } from "../components/PasswordGate.tsx"
 import { BackLink } from "../components/BackLink.tsx"
+import { ArchiveIcon } from "../components/icons.tsx"
 import { useI18n } from "../i18n.tsx"
 import type { Messages } from "../messages.ts"
 import { FIELD, FIELD_LABEL, FORM_ERROR, PAGE_NARROW, PAGE_TITLE } from "../layout.ts"
+import { hasOtherPublicList } from "../ownLists.ts"
 import { Link, navigate } from "../router.tsx"
-import { storeEditKey, storePassword, storedEditKey, storedPassword } from "../storage.ts"
+import { forgetEditKey, storeEditKey, storePassword, storedEditKey, storedPassword } from "../storage.ts"
 
 export type AwardListPageMode = { kind: "new"; year: number } | { kind: "edit"; awardListId: string }
 
@@ -44,9 +47,17 @@ interface FormState {
   candidates: GamePick[]
 }
 
+/** What the server holds of the list being edited, apart from the form's unsaved changes. */
+interface SavedList {
+  id: string
+  editKey: string
+  year: number
+  archivedAt: string | null
+}
+
 type Load =
   | { state: "loading" }
-  | { state: "ready"; form: FormState; editKey: string | null }
+  | { state: "ready"; form: FormState; saved: SavedList | null }
   | { state: "missing-key"; awardListId: string }
   | { state: "failed"; error: unknown }
 
@@ -55,7 +66,8 @@ type Problem =
   | { kind: "need-name" }
   | { kind: "need-pick" }
   | { kind: "missing-character"; categories: CategoryId[] }
-  | { kind: "save-failed"; error: unknown }
+  | { kind: "already-public"; year: number }
+  | { kind: "request-failed"; error: unknown }
 
 function yearsOffered(): number[] {
   const years: number[] = []
@@ -108,7 +120,9 @@ function problemText(problem: Problem, t: Messages, formatList: (items: string[]
       return t.form.needPick
     case "missing-character":
       return t.form.missingCharacter(formatList(problem.categories.map((id) => t.categories[id].label)))
-    case "save-failed":
+    case "already-public":
+      return t.manage.alreadyPublic(problem.year)
+    case "request-failed":
       return errorMessage(problem.error, t.errors)
     default: {
       const unhandled: never = problem
@@ -121,6 +135,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
   const [password, setPassword] = useState<string | null>(storedPassword)
   const [load, setLoad] = useState<Load>({ state: "loading" })
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const { t, formatList } = useI18n()
   const [created, setCreated] = useState<{ awardList: AwardList; editKey: string } | null>(null)
@@ -132,7 +147,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
 
   useEffect(() => {
     if (mode.kind === "new") {
-      setLoad({ state: "ready", form: { year: mode.year, ownerName: "", drafts: {}, candidates: [] }, editKey: null })
+      setLoad({ state: "ready", form: { year: mode.year, ownerName: "", drafts: {}, candidates: [] }, saved: null })
       return
     }
 
@@ -144,7 +159,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
 
     let cancelled = false
     api
-      .awardList(mode.awardListId)
+      .awardList(mode.awardListId, editKey)
       .then((awardList) => {
         if (!cancelled) {
           setLoad({
@@ -155,7 +170,7 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
               drafts: { ...awardList.picks },
               candidates: awardList.candidates,
             },
-            editKey,
+            saved: { id: awardList.id, editKey, year: awardList.year, archivedAt: awardList.archivedAt },
           })
         }
       })
@@ -210,12 +225,12 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
     }
   }
 
-  const { form, editKey } = load
+  const { form, saved } = load
   const activePassword = password
   const pickedCount = Object.keys(form.drafts).length
 
   function updateForm(change: Partial<FormState>) {
-    setLoad({ state: "ready", form: { ...form, ...change }, editKey })
+    setLoad({ state: "ready", form: { ...form, ...change }, saved })
     setProblem(null)
   }
 
@@ -251,8 +266,13 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
     setSaving(true)
     setProblem(null)
     try {
-      if (mode.kind === "edit" && editKey !== null) {
-        const awardList = await api.updateAwardList(mode.awardListId, toInput(form), activePassword, editKey)
+      const entersYear = saved === null || (saved.archivedAt === null && saved.year !== form.year)
+      if (entersYear && (await hasOtherPublicList(form.year, saved?.id ?? null))) {
+        setProblem({ kind: "already-public", year: form.year })
+        return
+      }
+      if (saved !== null) {
+        const awardList = await api.updateAwardList(saved.id, toInput(form), activePassword, saved.editKey)
         navigate(`/lista/${awardList.id}`)
         return
       }
@@ -260,7 +280,46 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
       storeEditKey(result.awardList.id, result.editKey)
       setCreated(result)
     } catch (error) {
-      setProblem({ kind: "save-failed", error })
+      setProblem({ kind: "request-failed", error })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  /** Leaves the form alone, so unsaved changes survive. */
+  async function toggleArchived(list: SavedList) {
+    const archiving = list.archivedAt === null
+    setSaving(true)
+    setProblem(null)
+    try {
+      if (!archiving && (await hasOtherPublicList(list.year, list.id))) {
+        setProblem({ kind: "already-public", year: list.year })
+        return
+      }
+      const { archivedAt } = await api.setArchived(list.id, archiving, activePassword, list.editKey)
+      setLoad((current) => {
+        if (current.state !== "ready") {
+          return current
+        }
+        return { ...current, saved: { ...list, archivedAt } }
+      })
+    } catch (error) {
+      setProblem({ kind: "request-failed", error })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function deleteList(list: SavedList) {
+    setDeleting(false)
+    setSaving(true)
+    setProblem(null)
+    try {
+      await api.deleteAwardList(list.id, activePassword, list.editKey)
+      forgetEditKey(list.id)
+      navigate(`/${list.year}`, { replace: true })
+    } catch (error) {
+      setProblem({ kind: "request-failed", error })
     } finally {
       setSaving(false)
     }
@@ -269,7 +328,23 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
   return (
     <main className="mx-auto max-w-[76rem] px-5 pt-8 pb-16">
       <BackLink to={`/${form.year}`}>{t.common.backToYear(form.year)}</BackLink>
-      <h1 className={`${PAGE_TITLE} mb-8`}>{mode.kind === "new" ? t.form.titleNew : t.form.titleEdit}</h1>
+      <div className="mb-8 grid gap-3">
+        <h1 className={PAGE_TITLE}>{mode.kind === "new" ? t.form.titleNew : t.form.titleEdit}</h1>
+        {saved !== null && (
+          <>
+            {saved.archivedAt !== null && <p className="text-fog">{t.manage.archivedNote}</p>}
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="button-quiet" disabled={saving} onClick={() => toggleArchived(saved)}>
+                <ArchiveIcon />
+                {saved.archivedAt === null ? t.manage.archive : t.manage.unarchive}
+              </button>
+              <button type="button" className="button-quiet" disabled={saving} onClick={() => setDeleting(true)}>
+                {t.manage.delete}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
 
       <div className="grid items-start gap-16 lg:grid-cols-[1fr_22rem]">
         <form className="grid gap-8" onSubmit={handleSubmit} noValidate>
@@ -364,6 +439,10 @@ export function AwardListPage({ mode }: { mode: AwardListPageMode }) {
           <AwardCard awardList={toInput(form)} />
         </aside>
       </div>
+
+      {deleting && saved !== null && (
+        <DeleteListDialog onConfirm={() => deleteList(saved)} onClose={() => setDeleting(false)} />
+      )}
     </main>
   )
 }

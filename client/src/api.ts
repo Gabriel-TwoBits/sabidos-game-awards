@@ -128,6 +128,12 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return body as T
 }
 
+export interface YearListing {
+  awardLists: AwardListSummary[]
+  /** The archived lists opened by the edit keys sent along. */
+  archived: AwardListSummary[]
+}
+
 export const api = {
   checkPassword(password: string): Promise<void> {
     return request("/api/session", { method: "POST", password })
@@ -151,13 +157,14 @@ export const api = {
     return body.years
   },
 
-  async awardListsOfYear(year: number): Promise<AwardListSummary[]> {
-    const body = await request<{ awardLists: AwardListSummary[] }>(`/api/lists?year=${year}`)
-    return body.awardLists
+  awardListsOfYear(year: number, editKeys: string[]): Promise<YearListing> {
+    return request(`/api/lists?year=${year}`, { editKey: editKeys.join(",") })
   },
 
-  async awardList(id: string): Promise<AwardList> {
-    const body = await request<{ awardList: AwardList }>(`/api/lists/${encodeURIComponent(id)}`)
+  /** An archived list is found only with its edit key; a public one needs none. */
+  async awardList(id: string, editKey: string | null): Promise<AwardList> {
+    const options = editKey === null ? {} : { editKey }
+    const body = await request<{ awardList: AwardList }>(`/api/lists/${encodeURIComponent(id)}`, options)
     return body.awardList
   },
 
@@ -173,6 +180,19 @@ export const api = {
       editKey,
     })
     return body.awardList
+  },
+
+  async setArchived(id: string, archived: boolean, password: string, editKey: string): Promise<AwardList> {
+    const body = await request<{ awardList: AwardList }>(`/api/lists/${encodeURIComponent(id)}/archive`, {
+      method: archived ? "PUT" : "DELETE",
+      password,
+      editKey,
+    })
+    return body.awardList
+  },
+
+  deleteAwardList(id: string, password: string, editKey: string): Promise<void> {
+    return request(`/api/lists/${encodeURIComponent(id)}`, { method: "DELETE", password, editKey })
   },
 
   async lookupAwardList(editKey: string, password: string): Promise<AwardList> {

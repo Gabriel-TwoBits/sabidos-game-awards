@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { type AwardListSummary, CATEGORIES, FIRST_AWARD_YEAR, currentYear } from "../../../shared/awardList.ts"
-import { api, errorMessage } from "../api.ts"
+import { type YearListing, api, errorMessage } from "../api.ts"
 import sabidosUrl from "../assets/sabidos.webp"
 import { Cover } from "../components/Cover.tsx"
 import { ForgetDeviceDialog } from "../components/ForgetDeviceDialog.tsx"
@@ -9,11 +9,12 @@ import { Marquee } from "../components/Marquee.tsx"
 import { Chevron } from "../components/icons.tsx"
 import { useI18n } from "../i18n.tsx"
 import { type Messages, SHOW_NAME } from "../messages.ts"
+import { findOwnList } from "../ownLists.ts"
 import { pickDisplay } from "../picks.ts"
 import { Link } from "../router.tsx"
-import { hasStoredSecrets, storedEditKey } from "../storage.ts"
+import { hasStoredSecrets, storedEditKeys } from "../storage.ts"
 
-type Load = { state: "loading" } | { state: "ready"; awardLists: AwardListSummary[] } | { state: "failed"; error: unknown }
+type Load = { state: "loading" } | ({ state: "ready" } & YearListing) | { state: "failed"; error: unknown }
 
 /** "people" lists each friend's poster; "categories" lines up everyone's winner per category. */
 type View = "people" | "categories"
@@ -23,6 +24,8 @@ const [HEADLINE_CATEGORY, ...OTHER_CATEGORIES] = CATEGORIES
 /** A cover inside a clickable list: a brass frame shows which list the pointer is on. */
 const LINKED_COVER =
   "aspect-[3/4] w-full rounded-lg group-hover:outline-3 group-hover:outline-offset-4 group-hover:outline-brass group-hover:outline-solid"
+
+const POSTER_GRID = "grid gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-x-9 sm:gap-y-14"
 
 /** Posters and mural entries open the watch-or-read choice. */
 const CHOOSE_BUTTON = "w-full cursor-pointer text-left"
@@ -140,10 +143,10 @@ export function YearPage({ year }: { year: number }) {
     let cancelled = false
     setLoad({ state: "loading" })
     api
-      .awardListsOfYear(year)
-      .then((awardLists) => {
+      .awardListsOfYear(year, storedEditKeys())
+      .then((listing) => {
         if (!cancelled) {
-          setLoad({ state: "ready", awardLists })
+          setLoad({ state: "ready", ...listing })
         }
       })
       .catch((error: unknown) => {
@@ -161,7 +164,9 @@ export function YearPage({ year }: { year: number }) {
   }, [])
 
   const awardLists = load.state === "ready" ? load.awardLists : []
-  const mine = awardLists.find((awardList) => storedEditKey(awardList.id) !== null)
+  // Leaves the screen along with the keys once this device is forgotten.
+  const archived = load.state === "ready" && holdsSecrets ? load.archived : []
+  const mine = findOwnList(awardLists)
   const otherYears = years.filter((listed) => listed !== year)
 
   return (
@@ -226,7 +231,7 @@ export function YearPage({ year }: { year: number }) {
             </button>
           </div>
           {view === "people" ? (
-            <ul className="grid gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-x-9 sm:gap-y-14">
+            <ul className={POSTER_GRID}>
               {awardLists.map((awardList) => (
                 <Poster key={awardList.id} awardList={awardList} onChoose={setChosen} />
               ))}
@@ -234,6 +239,22 @@ export function YearPage({ year }: { year: number }) {
           ) : (
             <CategoryMural awardLists={awardLists} onChoose={setChosen} />
           )}
+        </section>
+      )}
+
+      {archived.length > 0 && (
+        <section className="mt-20 grid gap-8 border-t border-velvet pt-10" aria-labelledby="archived-title">
+          <div className="grid gap-2">
+            <h2 id="archived-title" className="font-serif text-[2rem] leading-none italic">
+              {t.year.archivedTitle}
+            </h2>
+            <p className="text-fog">{t.year.archivedIntro}</p>
+          </div>
+          <ul className={POSTER_GRID}>
+            {archived.map((awardList) => (
+              <Poster key={awardList.id} awardList={awardList} onChoose={setChosen} />
+            ))}
+          </ul>
         </section>
       )}
 
