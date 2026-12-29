@@ -10,7 +10,7 @@ describe("openAwardListStore", () => {
   const dataDir = mkdtempSync(join(tmpdir(), "sabidos-db-test-"))
   after(() => rmSync(dataDir, { recursive: true, force: true }))
 
-  it("gives lists saved before candidates existed an empty candidate list", () => {
+  it("opens a database from before candidates and archiving existed", () => {
     const legacy = new DatabaseSync(join(dataDir, "sabidos-game-awards.sqlite"))
     legacy.exec(`
       CREATE TABLE award_lists (
@@ -28,5 +28,7 @@ describe("openAwardListStore", () => {
 
     const store = openAwardListStore(dataDir)
     assert.deepEqual(store.get("old")?.candidates, [])
+    assert.equal(store.get("old")?.archivedAt, null)
+    assert.equal(store.listByYear(2025).length, 1)
   })
 })

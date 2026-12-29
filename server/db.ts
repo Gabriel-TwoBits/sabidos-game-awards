@@ -18,9 +18,21 @@ export interface AwardListStore {
   get(id: string): AwardList | null
   findByEditKeyHash(editKeyHash: string): AwardList | null
   editKeyHashOf(id: string): string | null
-  /** Without candidates: the year page never shows them, and they are most of a list's size. */
+  /** Hides the list from the public listings; archiving twice keeps the first date. */
+  archive(id: string): AwardList | null
+  unarchive(id: string): AwardList | null
+  /** Removes the list for good; false when there was none. */
+  delete(id: string): boolean
+  /**
+   * Public lists only. Without candidates: the year page never shows them, and
+   * they are most of a list's size.
+   */
   listByYear(year: number): AwardListSummary[]
+  /** The year's archived lists that the given edit keys open. */
+  listArchivedByYear(year: number, editKeyHashes: ReadonlySet<string>): AwardListSummary[]
+  /** Archived lists count too, so unarchiving never finds its year full. */
   countByYear(year: number): number
+  /** Years with at least one public list. */
   yearsWithAwardLists(): number[]
 }
 
@@ -31,6 +43,7 @@ interface SummaryRow {
   picks_json: string
   created_at: string
   updated_at: string
+  archived_at: string | null
 }
 
 interface AwardListRow extends SummaryRow {
@@ -48,7 +61,8 @@ function isSummaryRow(row: unknown): row is SummaryRow {
     typeof record.owner_name === "string" &&
     typeof record.picks_json === "string" &&
     typeof record.created_at === "string" &&
-    typeof record.updated_at === "string"
+    typeof record.updated_at === "string" &&
+    (record.archived_at === null || typeof record.archived_at === "string")
   )
 }
 
@@ -67,6 +81,7 @@ function toSummary(row: unknown): AwardListSummary {
     picks: JSON.parse(row.picks_json) as Picks,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    archivedAt: row.archived_at,
   }
 }
 
@@ -96,17 +111,23 @@ export function openAwardListStore(dataDir: string): AwardListStore {
       candidates_json TEXT NOT NULL DEFAULT '[]',
       edit_key_hash TEXT NOT NULL UNIQUE,
       created_at    TEXT NOT NULL,
-      updated_at    TEXT NOT NULL
+      updated_at    TEXT NOT NULL,
+      archived_at   TEXT
     );
     CREATE INDEX IF NOT EXISTS award_lists_by_year ON award_lists (year, created_at);
   `)
-  // Databases created before candidates existed lack the column; their lists start with none.
-  const hasCandidates = db.prepare(`SELECT 1 FROM pragma_table_info('award_lists') WHERE name = 'candidates_json'`).get()
-  if (hasCandidates === undefined) {
-    db.exec(`ALTER TABLE award_lists ADD COLUMN candidates_json TEXT NOT NULL DEFAULT '[]'`)
-  }
 
-  const summaryColumns = "id, year, owner_name, picks_json, created_at, updated_at"
+  /** Databases created before a column existed lack it. */
+  function addColumnIfMissing(name: string, definition: string): void {
+    const existing = db.prepare(`SELECT 1 FROM pragma_table_info('award_lists') WHERE name = ?`).get(name)
+    if (existing === undefined) {
+      db.exec(`ALTER TABLE award_lists ADD COLUMN ${name} ${definition}`)
+    }
+  }
+  addColumnIfMissing("candidates_json", "TEXT NOT NULL DEFAULT '[]'")
+  addColumnIfMissing("archived_at", "TEXT")
+
+  const summaryColumns = "id, year, owner_name, picks_json, created_at, updated_at, archived_at"
   const columns = `${summaryColumns}, candidates_json`
   const insert = db.prepare(
     `INSERT INTO award_lists (id, year, owner_name, picks_json, candidates_json, edit_key_hash, created_at, updated_at)
@@ -118,9 +139,18 @@ export function openAwardListStore(dataDir: string): AwardListStore {
   const selectById = db.prepare(`SELECT ${columns} FROM award_lists WHERE id = ?`)
   const selectByKey = db.prepare(`SELECT ${columns} FROM award_lists WHERE edit_key_hash = ?`)
   const selectKeyHash = db.prepare(`SELECT edit_key_hash FROM award_lists WHERE id = ?`)
-  const selectByYear = db.prepare(`SELECT ${summaryColumns} FROM award_lists WHERE year = ? ORDER BY created_at`)
+  const archiveStatement = db.prepare(`UPDATE award_lists SET archived_at = COALESCE(archived_at, ?) WHERE id = ?`)
+  const unarchiveStatement = db.prepare(`UPDATE award_lists SET archived_at = NULL WHERE id = ?`)
+  const deleteStatement = db.prepare(`DELETE FROM award_lists WHERE id = ?`)
+  const selectByYear = db.prepare(
+    `SELECT ${summaryColumns} FROM award_lists WHERE year = ? AND archived_at IS NULL ORDER BY created_at`,
+  )
+  const selectArchivedByYear = db.prepare(
+    `SELECT ${summaryColumns}, edit_key_hash FROM award_lists
+     WHERE year = ? AND archived_at IS NOT NULL ORDER BY created_at`,
+  )
   const countYear = db.prepare(`SELECT COUNT(*) AS total FROM award_lists WHERE year = ?`)
-  const selectYears = db.prepare(`SELECT DISTINCT year FROM award_lists ORDER BY year DESC`)
+  const selectYears = db.prepare(`SELECT DISTINCT year FROM award_lists WHERE archived_at IS NULL ORDER BY year DESC`)
 
   function get(id: string): AwardList | null {
     const row = selectById.get(id)
@@ -143,7 +173,7 @@ export function openAwardListStore(dataDir: string): AwardListStore {
         now,
         now,
       )
-      return { id, ...input, createdAt: now, updatedAt: now }
+      return { id, ...input, createdAt: now, updatedAt: now, archivedAt: null }
     },
 
     update(id, input) {
@@ -180,8 +210,29 @@ export function openAwardListStore(dataDir: string): AwardListStore {
       return row.edit_key_hash
     },
 
+    archive(id) {
+      archiveStatement.run(new Date().toISOString(), id)
+      return get(id)
+    },
+
+    unarchive(id) {
+      unarchiveStatement.run(id)
+      return get(id)
+    },
+
+    delete(id) {
+      return deleteStatement.run(id).changes > 0
+    },
+
     listByYear(year) {
       return selectByYear.all(year).map(toSummary)
+    },
+
+    listArchivedByYear(year, editKeyHashes) {
+      return selectArchivedByYear
+        .all(year)
+        .filter((row) => typeof row.edit_key_hash === "string" && editKeyHashes.has(row.edit_key_hash))
+        .map(toSummary)
     },
 
     countByYear(year) {

@@ -5,7 +5,9 @@
  * Reading published award lists is public. Searching IGDB, writing award lists
  * and finding one by its edit key sit behind the group password, sent by the
  * client in `X-Group-Password`.
- * Editing an award list also needs its edit key, in `X-Edit-Key`.
+ * Editing, archiving or deleting an award list also needs its edit key, in
+ * `X-Edit-Key`. An archived list can be read only with that key; to anyone else
+ * it does not exist.
  */
 
 import type { Context, Next } from "hono"
@@ -22,6 +24,8 @@ import { isPositiveInteger, parseAwardListInput, parseYear } from "./validation.
 const GROUP_PASSWORD_HEADER = "X-Group-Password"
 const GAME_ID_PATTERN = /^[1-9]\d*$/
 const EDIT_KEY_HEADER = "X-Edit-Key"
+/** The year listing takes every key a browser holds, in one header. */
+const EDIT_KEY_SEPARATOR = ","
 
 const IGDB_IMAGE_BASE = "https://images.igdb.com/igdb/image/upload"
 const SECONDS_PER_YEAR = 60 * 60 * 24 * 365
@@ -131,6 +135,22 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     await next()
   }
 
+  function opensAwardList(c: Context, id: string): boolean {
+    const editKey = c.req.header(EDIT_KEY_HEADER)
+    return editKey !== undefined && hashEditKey(editKey) === store.editKeyHashOf(id)
+  }
+
+  async function requireEditKey(c: Context, next: Next): Promise<Response | void> {
+    const id = c.req.param("id") ?? ""
+    if (store.editKeyHashOf(id) === null) {
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
+    }
+    if (!opensAwardList(c, id)) {
+      return c.json({ error: "wrong_edit_key" }, HTTP_STATUS.forbidden)
+    }
+    await next()
+  }
+
   /** Lets the client check the password before showing the award list form. */
   app.post("/api/session", requireGroupPassword, (c) => c.body(null, HTTP_STATUS.noContent))
 
@@ -196,12 +216,16 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     if (!year.ok) {
       return c.json({ error: "invalid_year", detail: year.error }, HTTP_STATUS.badRequest)
     }
-    return c.json({ awardLists: store.listByYear(year.value) })
+    const editKeys = (c.req.header(EDIT_KEY_HEADER) ?? "").split(EDIT_KEY_SEPARATOR)
+    return c.json({
+      awardLists: store.listByYear(year.value),
+      archived: store.listArchivedByYear(year.value, new Set(editKeys.map(hashEditKey))),
+    })
   })
 
   app.get("/api/lists/:id", (c) => {
     const awardList = store.get(c.req.param("id"))
-    if (awardList === null) {
+    if (awardList === null || (awardList.archivedAt !== null && !opensAwardList(c, awardList.id))) {
       return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
     }
     return c.json({ awardList })
@@ -242,22 +266,8 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     return c.json({ awardList })
   })
 
-  app.put("/api/lists/:id", requireGroupPassword, async (c) => {
-    // Hono loses the path's param typing once a middleware precedes the handler.
-    const id = c.req.param("id")
-    if (id === undefined) {
-      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
-    }
-    const storedHash = store.editKeyHashOf(id)
-    if (storedHash === null) {
-      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
-    }
-
-    const editKey = c.req.header(EDIT_KEY_HEADER)
-    if (editKey === undefined || hashEditKey(editKey) !== storedHash) {
-      return c.json({ error: "wrong_edit_key" }, HTTP_STATUS.forbidden)
-    }
-
+  app.put("/api/lists/:id", requireGroupPassword, requireEditKey, async (c) => {
+    const id = c.req.param("id") ?? ""
     const input = parseAwardListInput(await readJson(c))
     if (!input.ok) {
       return c.json({ error: "invalid_award_list", detail: input.error }, HTTP_STATUS.badRequest)
@@ -273,6 +283,29 @@ export function createApp({ store, igdb, groupPassword }: AppDeps): Hono {
     }
 
     const awardList = store.update(id, input.value)
+    if (awardList === null) {
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
+    }
+    return c.json({ awardList })
+  })
+
+  app.delete("/api/lists/:id", requireGroupPassword, requireEditKey, (c) => {
+    if (!store.delete(c.req.param("id") ?? "")) {
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
+    }
+    return c.body(null, HTTP_STATUS.noContent)
+  })
+
+  app.put("/api/lists/:id/archive", requireGroupPassword, requireEditKey, (c) => {
+    const awardList = store.archive(c.req.param("id") ?? "")
+    if (awardList === null) {
+      return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
+    }
+    return c.json({ awardList })
+  })
+
+  app.delete("/api/lists/:id/archive", requireGroupPassword, requireEditKey, (c) => {
+    const awardList = store.unarchive(c.req.param("id") ?? "")
     if (awardList === null) {
       return c.json({ error: "not_found" }, HTTP_STATUS.notFound)
     }

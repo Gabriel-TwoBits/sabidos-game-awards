@@ -106,6 +106,8 @@ export interface AwardList extends AwardListInput {
   id: string
   createdAt: string
   updatedAt: string
+  /** When the owner hid the list from everyone else; null while it is public. */
+  archivedAt: string | null
 }
 
 /** An award list without its candidates, as the year listing returns it. */

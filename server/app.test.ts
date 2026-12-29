@@ -288,6 +288,108 @@ describe("award lists", () => {
   })
 })
 
+describe("archiving and deleting", () => {
+  const WRONG_KEY = "0000-0000-0000"
+
+  function ownerHeaders(editKey: string): Record<string, string> {
+    return { "X-Group-Password": PASSWORD, "X-Edit-Key": editKey }
+  }
+
+  async function yearListing(app: ReturnType<typeof setup>, headers: Record<string, string> = {}) {
+    const response = await app.request(`/api/lists?year=${currentYear()}`, { headers })
+    const body = (await response.json()) as { awardLists: AwardListSummary[]; archived: AwardListSummary[] }
+    return { public: body.awardLists.map((listed) => listed.id), archived: body.archived.map((listed) => listed.id) }
+  }
+
+  async function createArchived(app: ReturnType<typeof setup>) {
+    const created = await createAwardList(app)
+    const response = await app.request(`/api/lists/${created.awardList.id}/archive`, {
+      method: "PUT",
+      headers: ownerHeaders(created.editKey),
+    })
+    assert.equal(response.status, HTTP_STATUS.ok)
+    return created
+  }
+
+  it("hides an archived list from everyone without its key", async () => {
+    const app = setup()
+    const { awardList } = await createArchived(app)
+    const path = `/api/lists/${awardList.id}`
+
+    assert.equal((await app.request(path)).status, HTTP_STATUS.notFound)
+    assert.equal((await app.request(path, { headers: { "X-Edit-Key": WRONG_KEY } })).status, HTTP_STATUS.notFound)
+    assert.deepEqual(await yearListing(app), { public: [], archived: [] })
+    assert.deepEqual(await yearListing(app, { "X-Edit-Key": WRONG_KEY }), { public: [], archived: [] })
+    assert.deepEqual(await (await app.request("/api/years")).json(), { years: [] })
+  })
+
+  it("shows an archived list to whoever holds its key", async () => {
+    const app = setup()
+    const { awardList, editKey } = await createArchived(app)
+    const other = await createArchived(app)
+
+    const single = await app.request(`/api/lists/${awardList.id}`, { headers: { "X-Edit-Key": editKey } })
+    assert.equal(single.status, HTTP_STATUS.ok)
+    assert.deepEqual((await yearListing(app, { "X-Edit-Key": `${WRONG_KEY},${editKey}` })).archived, [awardList.id])
+    assert.deepEqual((await yearListing(app, { "X-Edit-Key": `${editKey},${other.editKey}` })).archived, [
+      awardList.id,
+      other.awardList.id,
+    ])
+  })
+
+  it("keeps a list archived when it is edited", async () => {
+    const app = setup()
+    const { awardList, editKey } = await createArchived(app)
+    const response = await app.request(
+      `/api/lists/${awardList.id}`,
+      jsonRequest("PUT", sampleAwardList({ ownerName: "Gabe" }), ownerHeaders(editKey)),
+    )
+    assert.equal(response.status, HTTP_STATUS.ok)
+    assert.deepEqual((await yearListing(app)).public, [])
+  })
+
+  it("makes an unarchived list public again", async () => {
+    const app = setup()
+    const { awardList, editKey } = await createArchived(app)
+    const response = await app.request(`/api/lists/${awardList.id}/archive`, {
+      method: "DELETE",
+      headers: ownerHeaders(editKey),
+    })
+    assert.equal(response.status, HTTP_STATUS.ok)
+    assert.deepEqual(await yearListing(app, { "X-Edit-Key": editKey }), { public: [awardList.id], archived: [] })
+  })
+
+  it("deletes a list for good", async () => {
+    const app = setup()
+    const { awardList, editKey } = await createAwardList(app)
+    const path = `/api/lists/${awardList.id}`
+    const remove = () => app.request(path, { method: "DELETE", headers: ownerHeaders(editKey) })
+
+    assert.equal((await remove()).status, HTTP_STATUS.noContent)
+    assert.equal((await app.request(path, { headers: { "X-Edit-Key": editKey } })).status, HTTP_STATUS.notFound)
+    assert.equal((await remove()).status, HTTP_STATUS.notFound)
+  })
+
+  it("needs both the group password and the edit key", async () => {
+    const app = setup()
+    const { awardList, editKey } = await createAwardList(app)
+    const routes = [
+      { method: "DELETE", path: `/api/lists/${awardList.id}` },
+      { method: "PUT", path: `/api/lists/${awardList.id}/archive` },
+      { method: "DELETE", path: `/api/lists/${awardList.id}/archive` },
+    ]
+    for (const { method, path } of routes) {
+      const withoutPassword = await app.request(path, { method, headers: { "X-Edit-Key": editKey } })
+      assert.equal(withoutPassword.status, HTTP_STATUS.unauthorized)
+      const withoutKey = await app.request(path, { method, headers: { "X-Group-Password": PASSWORD } })
+      assert.equal(withoutKey.status, HTTP_STATUS.forbidden)
+      const wrongKey = await app.request(path, { method, headers: ownerHeaders(WRONG_KEY) })
+      assert.equal(wrongKey.status, HTTP_STATUS.forbidden)
+    }
+    assert.deepEqual((await yearListing(app)).public, [awardList.id])
+  })
+})
+
 describe("response headers", () => {
   it("forbid framing and sniffing", async () => {
     const response = await setup().request("/api/years")
