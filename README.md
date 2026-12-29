@@ -22,6 +22,9 @@ browser's language.
 - Saving a new list shows an **edit key** (`XXXX-XXXX-XXXX`). The browser keeps
   it, and typing it at `/editar` reopens the list from any other device. Only a
   hash of the key is stored.
+- The owner can **archive** a list, which hides it from everyone without its edit
+  key, or delete it for good. Each person shows one list per year: with no
+  accounts, that is checked against the edit keys the browser holds.
 - Any year from 1972 to the current one can be filled in; the current year is
   the default.
 
